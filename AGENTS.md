@@ -55,6 +55,12 @@ Guidelines for every agent working inside the `local-apps-2027` monorepo.
    - `noUnusedLocals: true`, `noUnusedParameters: true`, `noFallthroughCasesInSwitch: true`.
    - Note: `packages/ui` and `packages/storage` are consumed as raw TypeScript source, so keep them compliant with these rules too.
 
+9. **Form Control Contrast (Light & Dark Mode)**
+   - Every `<input>`, `<textarea>`, and `<select>` MUST define explicit background, text, border, and placeholder classes for both light and dark modes (never rely on browser default input backgrounds/colors).
+   - Never add `focus:bg-*` without its matching `dark:focus:bg-*` variant.
+   - URL/email/code inputs should set `spellCheck={false}` (plus `autoCapitalize="none"` and `autoCorrect="off"` where appropriate).
+   - Always verify contrast in both Light and Dark mode before finishing an app.
+
 ## Known Future Milestones
 - Before Week 4 public launch: replace placeholder URLs/wallets in `packages/ui/src/config/donate.ts` and add 192×192 / 512×512 PWA icons.
 - When building Medium/High apps that store IndexedDB `Blob`s (photos, PDFs, audio): extend `@local-apps/storage` backup serialization to support binary data.

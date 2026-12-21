@@ -37,6 +37,7 @@ export function ThemeToggle() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
+    root.style.colorScheme = theme;
 
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);

@@ -35,11 +35,11 @@ Build **1 free, offline-first, local-storage, bilingual (EN/SQ) PWA per week** t
 | [x] | 3 | Quick Invoice (`quick-invoice`) | Invoice Simple, FreshBooks | Store company details locally, add line items/VAT, and generate print-ready PDF invoices. | Print CSS / PDF export |
 | [x] | 4 | Debt Snowball (`debt-snowball`) | Undebt.it | Enter loans/installments with interest rates and view a month-by-month payoff schedule. | Financial calculation |
 | [x] | 5 | Smart Grocery List (`grocery-list`) | AnyList, Bring! | Mobile-friendly shopping list that remembers frequent item prices and shows estimated total before checkout. | Dexie CRUD + mobile UX |
-| [ ] | 6 | Habit Tracker (`habit-tracker`) | Streaks, Habitify | Visual heatmap grid (GitHub-style) to check off daily habits and track streaks. | Heatmap grid UI |
-| [ ] | 7 | Focus Timer (`focus-timer`) | Forest, Session | 25/5 Pomodoro timer paired with daily tasks and a simple weekly focus-hours chart. | Timer + simple stats |
-| [ ] | 8 | Time Tracker (`time-tracker`) | Toggl Track | Start/Stop timer per project, hourly rate calculation, and CSV export. | Timestamps + CSV export |
-| [ ] | 9 | 5-Minute Journal (`daily-journal`) | Day One | 3 short daily reflection prompts, calendar navigation for past entries, and instant local search. | Dexie + search |
-| [ ] | 10 | Read-It-Later (`read-later`) | Raindrop Pro, Pocket | Save links/articles with categories/tags and mark them as Unread or Read. | Tag filtering |
+| [x] | 6 | Habit Tracker (`habit-tracker`) | Streaks, Habitify | Visual heatmap grid (GitHub-style) to check off daily habits and track streaks. | Heatmap grid UI |
+| [x] | 7 | Focus Timer (`focus-timer`) | Forest, Session | 25/5 Pomodoro timer paired with daily tasks and a simple weekly focus-hours chart. | Timer + simple stats |
+| [x] | 8 | Time Tracker (`time-tracker`) | Toggl Track | Start/Stop timer per project, hourly rate calculation, and CSV export. | Timestamps + CSV export |
+| [x] | 9 | 5-Minute Journal (`daily-journal`) | Day One | 3 short daily reflection prompts, calendar navigation for past entries, and instant local search. | Dexie + search |
+| [x] | 10 | Read-It-Later (`read-later`) | Raindrop Pro, Pocket | Save links/articles with categories/tags and mark them as Unread or Read. | Tag filtering |
 | [ ] | 11 | Hydration Log (`hydration-log`) | Waterllama, WaterMinder | Big mobile tap buttons (+250ml water, +1 coffee), daily goal progress, and 7-day history. | Mobile-first quick log |
 | [ ] | 12 | Simple Workout Log (`workout-log`) | Strong, Hevy Pro | Log exercises, sets, and reps; automatically show previous session stats next time. | Relational Dexie tables |
 | [ ] | 13 | Fasting Timer (`fasting-timer`) | Zero, Simple | 16:8 or 18:6 intermittent fasting timer with remaining time and completed session history. | Timer + history |
