@@ -30,11 +30,11 @@ Build **1 free, offline-first, local-storage, bilingual (EN/SQ) PWA per week** t
 
 | Done | # | App Name (Suggested Slug) | Replaces (Paid App) | Description | Key Tech / Notes |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| [ ] | 1 | Subscription Tracker (`sub-tracker`) | Bobby, Rocket Money | Track monthly/yearly subscriptions, calculate total monthly/yearly cost, and show the next upcoming payment. | Dexie CRUD + summary cards |
-| [ ] | 2 | Bill Splitter (`bill-splitter`) | Splitwise | Track group trip/shared expenses and automatically calculate who owes whom. | Expense math algorithm |
-| [ ] | 3 | Quick Invoice (`quick-invoice`) | Invoice Simple, FreshBooks | Store company details locally, add line items/VAT, and generate print-ready PDF invoices. | Print CSS / PDF export |
-| [ ] | 4 | Debt Snowball (`debt-snowball`) | Undebt.it | Enter loans/installments with interest rates and view a month-by-month payoff schedule. | Financial calculation |
-| [ ] | 5 | Smart Grocery List (`grocery-list`) | AnyList, Bring! | Mobile-friendly shopping list that remembers frequent item prices and shows estimated total before checkout. | Dexie CRUD + mobile UX |
+| [x] | 1 | Subscription Tracker (`sub-tracker`) | Bobby, Rocket Money | Track monthly/yearly subscriptions, calculate total monthly/yearly cost, and show the next upcoming payment. | Dexie CRUD + summary cards |
+| [x] | 2 | Bill Splitter (`bill-splitter`) | Splitwise | Track group trip/shared expenses and automatically calculate who owes whom. | Expense math algorithm |
+| [x] | 3 | Quick Invoice (`quick-invoice`) | Invoice Simple, FreshBooks | Store company details locally, add line items/VAT, and generate print-ready PDF invoices. | Print CSS / PDF export |
+| [x] | 4 | Debt Snowball (`debt-snowball`) | Undebt.it | Enter loans/installments with interest rates and view a month-by-month payoff schedule. | Financial calculation |
+| [x] | 5 | Smart Grocery List (`grocery-list`) | AnyList, Bring! | Mobile-friendly shopping list that remembers frequent item prices and shows estimated total before checkout. | Dexie CRUD + mobile UX |
 | [ ] | 6 | Habit Tracker (`habit-tracker`) | Streaks, Habitify | Visual heatmap grid (GitHub-style) to check off daily habits and track streaks. | Heatmap grid UI |
 | [ ] | 7 | Focus Timer (`focus-timer`) | Forest, Session | 25/5 Pomodoro timer paired with daily tasks and a simple weekly focus-hours chart. | Timer + simple stats |
 | [ ] | 8 | Time Tracker (`time-tracker`) | Toggl Track | Start/Stop timer per project, hourly rate calculation, and CSV export. | Timestamps + CSV export |
