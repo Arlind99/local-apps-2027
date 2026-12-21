@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "new-app": "node scripts/create-app.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
