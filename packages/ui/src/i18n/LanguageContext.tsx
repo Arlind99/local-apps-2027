@@ -33,6 +33,7 @@ export const commonTranslations = {
     lightMode: 'Light mode',
     toggleTheme: 'Toggle theme',
     toggleLanguage: 'Switch language',
+    backToHub: 'All apps',
     privacyNotice:
       'All data is stored locally on your device. Use Export to create a backup.',
     importWarningTitle: 'Overwrite Local Data?',
@@ -73,6 +74,7 @@ export const commonTranslations = {
     lightMode: 'Modaliteti i çelët',
     toggleTheme: 'Ndrysho temën',
     toggleLanguage: 'Ndrysho gjuhën',
+    backToHub: 'Të gjitha',
     privacyNotice:
       'Të gjitha të dhënat ruhen lokalisht në pajisjen tuaj. Përdorni Eksporto për të krijuar një kopje rezervë.',
     importWarningTitle: 'Të mbishkruhen të dhënat lokale?',

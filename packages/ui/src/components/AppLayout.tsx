@@ -1,5 +1,5 @@
 import type { Dexie } from 'dexie';
-import { Globe, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Globe, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { DataBackupBar } from './DataBackupBar';
@@ -10,19 +10,38 @@ export interface AppLayoutProps {
   appTitle: string;
   appId: string;
   db?: Dexie;
+  hubUrl?: string;
   children: ReactNode;
 }
 
-export function AppLayout({ appTitle, appId, db, children }: AppLayoutProps) {
+export function AppLayout({
+  appTitle,
+  appId,
+  db,
+  hubUrl,
+  children,
+}: AppLayoutProps) {
   const { language, toggleLanguage, t } = useLanguage();
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-50 text-zinc-900 transition-colors dark:bg-zinc-950 dark:text-zinc-100">
       <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/85 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/85">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-4 py-3">
-          <h1 className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">
-            {appTitle}
-          </h1>
+          <div className="flex min-w-0 items-center gap-2">
+            {hubUrl ? (
+              <a
+                href={hubUrl}
+                title={t.backToHub}
+                aria-label={t.backToHub}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ) : null}
+            <h1 className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">
+              {appTitle}
+            </h1>
+          </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             {db ? <DataBackupBar db={db} appId={appId} /> : null}
