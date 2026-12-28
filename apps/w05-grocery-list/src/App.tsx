@@ -55,6 +55,8 @@ import { OnboardingModal } from './features/settings/OnboardingModal';
 import { SettingsModal } from './features/settings/SettingsModal';
 
 const SpendingDashboard = lazy(() => import('./features/history-analytics/SpendingDashboard'));
+const RecipesAndMealPlannerTab = lazy(() => import('./features/recipes-meals/RecipesAndMealPlannerTab'));
+const PantryAndLoyaltyTab = lazy(() => import('./features/pantry-loyalty/PantryAndLoyaltyTab'));
 import {
   AdvancedFilterBar,
   type QuickFilterMode,
@@ -826,10 +828,39 @@ function GroceryListContent() {
           </Suspense>
         ) : null}
 
-        {/* Placeholder tabs for Sprint 5, 6 modules */}
-        {activeTab === 'recipes' ||
-        activeTab === 'pantry' ||
-        activeTab === 'tools' ? (
+        {/* RECIPES & MEAL PLANNER TAB (REQ-08, REQ-24) */}
+        {activeTab === 'recipes' ? (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
+                {isSq ? 'Duke ngarkuar recetat...' : 'Loading recipes...'}
+              </div>
+            }
+          >
+            <RecipesAndMealPlannerTab activeListId={activeListId} />
+          </Suspense>
+        ) : null}
+
+        {/* PANTRY, SMART RESTOCK & LOYALTY CARDS TAB (REQ-18, REQ-19, REQ-20) */}
+        {activeTab === 'pantry' ? (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
+                {isSq ? 'Duke ngarkuar qilarin...' : 'Loading pantry...'}
+              </div>
+            }
+          >
+            <PantryAndLoyaltyTab
+              activeListId={activeListId}
+              carts={carts}
+              showPantry={flags.enablePantry}
+              showLoyalty={flags.enableLoyaltyCards}
+            />
+          </Suspense>
+        ) : null}
+
+        {/* Placeholder tab for Sprint 6 */}
+        {activeTab === 'tools' ? (
           <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
             {isSq
               ? 'Ky modul po aktivizohet në sprintet e radhës...'
