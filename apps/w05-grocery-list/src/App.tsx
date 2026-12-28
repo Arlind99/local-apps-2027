@@ -41,6 +41,9 @@ import {
 } from './components/FinishCartModal';
 import { HistoryTab } from './components/HistoryTab';
 import { InstallAppButton } from './components/InstallAppButton';
+import { FeatureProvider } from './features/settings/FeatureContext';
+import { ErrorBoundary } from './shared/components/ErrorBoundary';
+import { PwaUpdateBanner } from './shared/components/PwaUpdateBanner';
 import {
   APP_ID,
   CURRENCIES,
@@ -1273,10 +1276,15 @@ function GroceryListContent() {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <GroceryListContent />
-      <InstallAppButton />
-      <Toaster position="bottom-center" richColors />
-    </LanguageProvider>
+    <ErrorBoundary>
+      <LanguageProvider>
+        <FeatureProvider>
+          <GroceryListContent />
+          <InstallAppButton />
+          <PwaUpdateBanner />
+          <Toaster position="bottom-center" richColors />
+        </FeatureProvider>
+      </LanguageProvider>
+    </ErrorBoundary>
   );
 }
