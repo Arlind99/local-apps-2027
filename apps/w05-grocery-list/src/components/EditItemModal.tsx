@@ -1,3 +1,5 @@
+import type { ChangeEvent } from 'react';
+import { compressImageToWebpDataUrl } from '../shared/utils/imageCompressor';
 import { useAppTranslations, useLanguage } from '@local-apps/ui';
 import { Minus, Plus, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -26,6 +28,9 @@ export interface SaveItemPayload {
   estimatedPrice: number;
   category: GroceryCategory;
   notes?: string;
+  discountPercent?: number;
+  promoPrice?: number | null;
+  imageDataUrl?: string;
 }
 
 export interface EditItemModalProps {
@@ -72,6 +77,15 @@ export function EditItemModal({
     item?.category ?? initialDefaults?.category ?? 'other',
   );
   const [notes, setNotes] = useState(item?.notes ?? '');
+  const [discountInput, setDiscountInput] = useState(
+    item?.discountPercent ? String(item.discountPercent) : '',
+  );
+  const [promoInput, setPromoInput] = useState(
+    item?.promoPrice != null ? String(item.promoPrice) : '',
+  );
+  const [imageDataUrl, setImageDataUrl] = useState<string | undefined>(
+    item?.imageDataUrl,
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -138,6 +152,9 @@ export function EditItemModal({
         estimatedPrice: roundMoney(parsedPrice),
         category,
         notes: notes.trim() || undefined,
+        discountPercent: discountInput.trim() ? Number(discountInput.replace(',', '.')) || 0 : 0,
+        promoPrice: promoInput.trim() ? Number(promoInput.replace(',', '.')) : null,
+        imageDataUrl,
       });
       onClose();
     } finally {
@@ -359,6 +376,77 @@ export function EditItemModal({
               placeholder={appT.fieldNotesPlaceholder}
               className="w-full resize-none rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
             />
+          </div>
+
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Zbritje / Discount (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={99}
+                value={discountInput}
+                onChange={(e) => setDiscountInput(e.target.value)}
+                placeholder="0"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm tabular-nums dark:border-zinc-700 dark:bg-zinc-950"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Çmim Aksioni / Promo
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value)}
+                placeholder="—"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm tabular-nums dark:border-zinc-700 dark:bg-zinc-950"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              Foto Lokale / Item Photo (WebP)
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={async (e: ChangeEvent<HTMLInputElement>) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  try {
+                    const dataUrl = await compressImageToWebpDataUrl(f);
+                    setImageDataUrl(dataUrl);
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="text-xs text-zinc-500 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-500/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-emerald-700 dark:file:text-emerald-300"
+              />
+              {imageDataUrl ? (
+                <div className="flex items-center gap-2">
+                  <img
+                    src={imageDataUrl}
+                    alt="Preview"
+                    className="h-10 w-10 rounded-lg border object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setImageDataUrl(undefined)}
+                    className="text-xs text-rose-500 hover:underline"
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

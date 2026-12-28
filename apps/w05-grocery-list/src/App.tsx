@@ -57,6 +57,8 @@ import { SettingsModal } from './features/settings/SettingsModal';
 const SpendingDashboard = lazy(() => import('./features/history-analytics/SpendingDashboard'));
 const RecipesAndMealPlannerTab = lazy(() => import('./features/recipes-meals/RecipesAndMealPlannerTab'));
 const PantryAndLoyaltyTab = lazy(() => import('./features/pantry-loyalty/PantryAndLoyaltyTab'));
+const ProToolsTab = lazy(() => import('./features/tools/ProToolsTab'));
+const BarcodeScannerModal = lazy(() => import('./features/tools/BarcodeScannerModal'));
 import {
   AdvancedFilterBar,
   type QuickFilterMode,
@@ -99,6 +101,7 @@ function GroceryListContent() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [aisleModalOpen, setAisleModalOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<QuickFilterMode>('all');
 
@@ -343,6 +346,9 @@ function GroceryListContent() {
       estimatedPrice: payload.estimatedPrice,
       category: payload.category,
       notes: payload.notes,
+      discountPercent: payload.discountPercent,
+      promoPrice: payload.promoPrice,
+      imageDataUrl: payload.imageDataUrl,
       updatedAt: new Date().toISOString(),
     });
     await upsertCatalogItem({
@@ -859,13 +865,23 @@ function GroceryListContent() {
           </Suspense>
         ) : null}
 
-        {/* Placeholder tab for Sprint 6 */}
+        {/* PRO TOOLS TAB (REQ-16, REQ-25, REQ-27) */}
         {activeTab === 'tools' ? (
-          <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
-            {isSq
-              ? 'Ky modul po aktivizohet në sprintet e radhës...'
-              : 'This module is being wired in the upcoming sprint...'}
-          </div>
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
+                {isSq ? 'Duke ngarkuar veglat...' : 'Loading tools...'}
+              </div>
+            }
+          >
+            <ProToolsTab
+              listName={activeList?.name ?? 'Lista Kryesore'}
+              items={listItems}
+              carts={carts}
+              currency={settings.currency}
+              showSplit={flags.enableQuickSplit}
+            />
+          </Suspense>
         ) : null}
       </div>
 
@@ -878,6 +894,7 @@ function GroceryListContent() {
           enableBarcode={flags.enableBarcodeScanner}
           inputRef={quickAddInputRef}
           onAddParsed={handleAddParsed}
+          onOpenBarcodeScanner={() => setScannerOpen(true)}
         />
       ) : null}
 
@@ -899,6 +916,16 @@ function GroceryListContent() {
       />
 
       <AisleOrderModal isOpen={aisleModalOpen} onClose={() => setAisleModalOpen(false)} categories={categories} />
+
+      {scannerOpen ? (
+        <Suspense fallback={null}>
+          <BarcodeScannerModal
+            isOpen={scannerOpen}
+            onClose={() => setScannerOpen(false)}
+            activeListId={activeListId}
+          />
+        </Suspense>
+      ) : null}
 
       <ShareListModal
         isOpen={shareOpen}
