@@ -58,8 +58,8 @@ export function getDaysUntil(dateStr: string): number {
 }
 
 /**
- * Advances a YYYY-MM-DD billing date by 1 month or 1 year, clamping end-of-month days
- * (e.g. Jan 31 -> Feb 28/29, Feb 29 -> Feb 28 on non-leap years).
+ * Advances a YYYY-MM-DD billing date by 1 week, 1 month, 3 months, or 1 year,
+ * clamping end-of-month days (e.g. Jan 31 -> Feb 28/29, Feb 29 -> Feb 28 on non-leap years).
  */
 export function advanceBillingDate(
   dateStr: string,
@@ -74,12 +74,19 @@ export function advanceBillingDate(
   let month = Number(match[2]); // 1-12
   const day = Number(match[3]);
 
+  if (cycle === 'weekly') {
+    const date = new Date(year, month - 1, day);
+    date.setDate(date.getDate() + 7);
+    return formatLocalDate(date);
+  }
+
   if (cycle === 'yearly') {
     year += 1;
   } else {
-    month += 1;
-    if (month > 12) {
-      month = 1;
+    const monthsToAdd = cycle === 'quarterly' ? 3 : 1;
+    month += monthsToAdd;
+    while (month > 12) {
+      month -= 12;
       year += 1;
     }
   }
@@ -90,11 +97,133 @@ export function advanceBillingDate(
 }
 
 export function getMonthlyEquivalent(sub: Subscription): number {
-  return sub.billingCycle === 'monthly' ? sub.price : sub.price / 12;
+  switch (sub.billingCycle) {
+    case 'weekly':
+      return (sub.price * 52) / 12;
+    case 'monthly':
+      return sub.price;
+    case 'quarterly':
+      return sub.price / 3;
+    case 'yearly':
+      return sub.price / 12;
+  }
 }
 
 export function getYearlyEquivalent(sub: Subscription): number {
-  return sub.billingCycle === 'yearly' ? sub.price : sub.price * 12;
+  switch (sub.billingCycle) {
+    case 'weekly':
+      return sub.price * 52;
+    case 'monthly':
+      return sub.price * 12;
+    case 'quarterly':
+      return sub.price * 4;
+    case 'yearly':
+      return sub.price;
+  }
+}
+
+export function normalizeManageUrl(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return undefined;
+    }
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+export function downloadSubscriptionIcs(
+  sub: Subscription,
+  language: Language,
+): void {
+  const dtStart = sub.nextBillingDate.replace(/-/g, '');
+  const nextDayDate = parseLocalDate(sub.nextBillingDate);
+  nextDayDate.setDate(nextDayDate.getDate() + 1);
+  const dtEnd = formatLocalDate(nextDayDate).replace(/-/g, '');
+
+  const rruleMap: Record<BillingCycle, string> = {
+    weekly: 'RRULE:FREQ=WEEKLY',
+    monthly: 'RRULE:FREQ=MONTHLY',
+    quarterly: 'RRULE:FREQ=MONTHLY;INTERVAL=3',
+    yearly: 'RRULE:FREQ=YEARLY',
+  };
+
+  const summary =
+    language === 'sq'
+      ? `Pagesë: ${sub.name} (${formatCurrency(sub.price, sub.currency, language)})`
+      : `Billing: ${sub.name} (${formatCurrency(sub.price, sub.currency, language)})`;
+
+  const descriptionParts: string[] = [];
+  if (sub.notes) descriptionParts.push(sub.notes);
+  if (sub.manageUrl) {
+    descriptionParts.push(
+      language === 'sq'
+        ? `Menaxho/Anulo: ${sub.manageUrl}`
+        : `Manage/Cancel: ${sub.manageUrl}`,
+    );
+  }
+
+  const uid = `${sub.id ?? Date.now()}-${dtStart}@w01-sub-tracker.local`;
+  const nowStamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z');
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//local-apps-2027//Sub Tracker//EN',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${nowStamp}`,
+    `DTSTART;VALUE=DATE:${dtStart}`,
+    `DTEND;VALUE=DATE:${dtEnd}`,
+    rruleMap[sub.billingCycle],
+    `SUMMARY:${escapeIcsText(summary)}`,
+    ...(descriptionParts.length > 0
+      ? [`DESCRIPTION:${escapeIcsText(descriptionParts.join('\n'))}`]
+      : []),
+    ...(sub.manageUrl ? [`URL:${sub.manageUrl}`] : []),
+    'BEGIN:VALARM',
+    'TRIGGER:-P2D',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(summary)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+
+  const blob = new Blob([lines.join('\r\n')], {
+    type: 'text/calendar;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const safeName = sub.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  link.href = url;
+  link.download = `${safeName || 'subscription'}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export interface CurrencyTotals {

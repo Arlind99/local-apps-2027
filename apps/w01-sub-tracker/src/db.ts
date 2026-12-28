@@ -2,11 +2,16 @@ import Dexie, { type Table } from 'dexie';
 
 export const APP_ID = 'w01-sub-tracker';
 
-export type Currency = 'EUR' | 'USD' | 'GBP';
-export type BillingCycle = 'monthly' | 'yearly';
+export type Currency = 'EUR' | 'USD' | 'GBP' | 'ALL' | 'CHF';
+export type BillingCycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 
-export const CURRENCIES: readonly Currency[] = ['EUR', 'USD', 'GBP'];
-export const BILLING_CYCLES: readonly BillingCycle[] = ['monthly', 'yearly'];
+export const CURRENCIES: readonly Currency[] = ['EUR', 'USD', 'GBP', 'ALL', 'CHF'];
+export const BILLING_CYCLES: readonly BillingCycle[] = [
+  'weekly',
+  'monthly',
+  'quarterly',
+  'yearly',
+];
 
 export const CATEGORY_KEYS = [
   'entertainment',
@@ -30,6 +35,7 @@ export interface Subscription {
   category: string;
   nextBillingDate: string; // YYYY-MM-DD
   active: boolean;
+  manageUrl?: string;
   notes?: string;
   createdAt: string;
 }

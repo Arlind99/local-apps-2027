@@ -11,7 +11,11 @@ import {
   type Subscription,
 } from '../db';
 import { appTranslations } from '../i18n';
-import { getTodayDateString, isValidDateString } from '../utils';
+import {
+  getTodayDateString,
+  isValidDateString,
+  normalizeManageUrl,
+} from '../utils';
 
 export type SubscriptionFormData = Omit<Subscription, 'id' | 'createdAt'>;
 
@@ -26,7 +30,16 @@ interface FormErrors {
   name?: string;
   price?: string;
   nextBillingDate?: string;
+  manageUrl?: string;
 }
+
+const QUICK_PRESETS = [
+  { name: 'Netflix', category: 'entertainment', url: 'https://www.netflix.com/account' },
+  { name: 'Spotify', category: 'music', url: 'https://www.spotify.com/account' },
+  { name: 'iCloud+', category: 'cloud', url: 'https://www.icloud.com' },
+  { name: 'YouTube', category: 'entertainment', url: 'https://www.youtube.com/paid_memberships' },
+  { name: 'ChatGPT', category: 'software', url: 'https://chatgpt.com/#settings/Subscription' },
+] as const;
 
 export function SubscriptionModal({
   isOpen,
@@ -54,6 +67,9 @@ export function SubscriptionModal({
     () => initialSubscription?.nextBillingDate ?? getTodayDateString(),
   );
   const [active, setActive] = useState(initialSubscription?.active ?? true);
+  const [manageUrl, setManageUrl] = useState(
+    initialSubscription?.manageUrl ?? '',
+  );
   const [notes, setNotes] = useState(initialSubscription?.notes ?? '');
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -98,6 +114,12 @@ export function SubscriptionModal({
     if (!isValidDateString(nextBillingDate)) {
       nextErrors.nextBillingDate = appT.validationDateInvalid;
     }
+    const normalizedUrl = manageUrl.trim()
+      ? normalizeManageUrl(manageUrl)
+      : undefined;
+    if (manageUrl.trim() && !normalizedUrl) {
+      nextErrors.manageUrl = appT.validationUrlInvalid;
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -116,6 +138,7 @@ export function SubscriptionModal({
           category,
           nextBillingDate,
           active,
+          manageUrl: normalizedUrl,
           notes: trimmedNotes || undefined,
         },
         initialSubscription?.id,
@@ -163,6 +186,47 @@ export function SubscriptionModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+          {!isEditing ? (
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                {appT.quickPresetsLabel}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_PRESETS.map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => {
+                      setName(preset.name);
+                      setCategory(preset.category);
+                      setManageUrl(preset.url);
+                      setErrors((prev) => ({
+                        ...prev,
+                        name: undefined,
+                        manageUrl: undefined,
+                      }));
+                    }}
+                    className="inline-flex h-7 items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
+                  >
+                    {preset.name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setName(appT.presetGym);
+                    setCategory('fitness');
+                    setManageUrl('');
+                    setErrors((prev) => ({ ...prev, name: undefined }));
+                  }}
+                  className="inline-flex h-7 items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
+                >
+                  {appT.presetGym}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <div>
             <label
               htmlFor="sub-name"
@@ -240,23 +304,29 @@ export function SubscriptionModal({
               <span className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                 {appT.fieldCycle}
               </span>
-              <div className="grid h-10 grid-cols-2 gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1 dark:border-zinc-700 dark:bg-zinc-950">
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1 sm:grid-cols-4 dark:border-zinc-700 dark:bg-zinc-950">
                 {BILLING_CYCLES.map((cycle) => {
                   const selected = billingCycle === cycle;
+                  const cycleLabel =
+                    cycle === 'weekly'
+                      ? appT.cycleWeekly
+                      : cycle === 'monthly'
+                        ? appT.cycleMonthly
+                        : cycle === 'quarterly'
+                          ? appT.cycleQuarterly
+                          : appT.cycleYearly;
                   return (
                     <button
                       key={cycle}
                       type="button"
                       onClick={() => setBillingCycle(cycle)}
-                      className={`rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                      className={`h-8 rounded-md px-1 text-xs font-medium transition-colors cursor-pointer ${
                         selected
                           ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
                           : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                       }`}
                     >
-                      {cycle === 'monthly'
-                        ? appT.cycleMonthly
-                        : appT.cycleYearly}
+                      {cycleLabel}
                     </button>
                   );
                 })}
@@ -319,22 +389,54 @@ export function SubscriptionModal({
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+          {isEditing ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(event) => setActive(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-zinc-300 accent-zinc-900 dark:border-zinc-600 dark:accent-zinc-100"
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                  {appT.fieldActive}
+                </span>
+                <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                  {appT.fieldActiveHint}
+                </span>
+              </span>
+            </label>
+          ) : null}
+
+          <div>
+            <label
+              htmlFor="sub-manage-url"
+              className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            >
+              {appT.fieldManageUrl}
+            </label>
             <input
-              type="checkbox"
-              checked={active}
-              onChange={(event) => setActive(event.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-zinc-300 accent-zinc-900 dark:border-zinc-600 dark:accent-zinc-100"
+              id="sub-manage-url"
+              type="url"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={manageUrl}
+              onChange={(event) => {
+                setManageUrl(event.target.value);
+                if (errors.manageUrl) {
+                  setErrors((prev) => ({ ...prev, manageUrl: undefined }));
+                }
+              }}
+              placeholder={appT.fieldManageUrlPlaceholder}
+              className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-500"
             />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                {appT.fieldActive}
-              </span>
-              <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                {appT.fieldActiveHint}
-              </span>
-            </span>
-          </label>
+            {errors.manageUrl ? (
+              <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                {errors.manageUrl}
+              </p>
+            ) : null}
+          </div>
 
           <div>
             <label

@@ -40,6 +40,7 @@ import {
   type FinishCartPayload,
 } from './components/FinishCartModal';
 import { HistoryTab } from './components/HistoryTab';
+import { InstallAppButton } from './components/InstallAppButton';
 import {
   APP_ID,
   CURRENCIES,
@@ -1274,6 +1275,7 @@ export default function App() {
   return (
     <LanguageProvider>
       <GroceryListContent />
+      <InstallAppButton />
       <Toaster position="bottom-center" richColors />
     </LanguageProvider>
   );

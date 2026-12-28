@@ -9,7 +9,9 @@ import {
   AlertCircle,
   CalendarClock,
   CalendarDays,
+  CalendarPlus,
   CheckCircle2,
+  ExternalLink,
   Pause,
   Pencil,
   Play,
@@ -31,6 +33,7 @@ import { appTranslations, getCategoryLabel } from './i18n';
 import {
   advanceBillingDate,
   calculateCurrencyTotals,
+  downloadSubscriptionIcs,
   formatCurrency,
   formatDisplayDate,
   getDaysUntil,
@@ -61,6 +64,7 @@ function SubTrackerContent() {
   const [editingSub, setEditingSub] = useState<Subscription | null>(null);
   const [deletingSub, setDeletingSub] = useState<Subscription | null>(null);
 
+  const isLoading = subscriptions === undefined;
   const allSubs = useMemo(() => subscriptions ?? [], [subscriptions]);
 
   const totals = useMemo(() => calculateCurrencyTotals(allSubs), [allSubs]);
@@ -169,17 +173,50 @@ function SubTrackerContent() {
 
   const handleMarkPaid = async (sub: Subscription) => {
     if (sub.id === undefined) return;
+    const subId = sub.id;
+    const previousDate = sub.nextBillingDate;
     try {
       const nextDate = advanceBillingDate(
         sub.nextBillingDate,
         sub.billingCycle,
       );
-      await db.subscriptions.update(sub.id, { nextBillingDate: nextDate });
+      await db.subscriptions.update(subId, { nextBillingDate: nextDate });
       toast.success(
         appT.toastMarkedPaid
           .replace('{name}', sub.name)
           .replace('{date}', formatDisplayDate(nextDate, language)),
+        {
+          action: {
+            label: appT.undo,
+            onClick: () => {
+              void db.subscriptions
+                .update(subId, { nextBillingDate: previousDate })
+                .then(() => {
+                  toast.success(
+                    appT.toastUndone
+                      .replace('{name}', sub.name)
+                      .replace(
+                        '{date}',
+                        formatDisplayDate(previousDate, language),
+                      ),
+                  );
+                })
+                .catch(() => {
+                  toast.error(appT.toastErrorAction);
+                });
+            },
+          },
+        },
       );
+    } catch {
+      toast.error(appT.toastErrorAction);
+    }
+  };
+
+  const handleDownloadIcs = (sub: Subscription) => {
+    try {
+      downloadSubscriptionIcs(sub, language);
+      toast.success(appT.toastCalendarAdded.replace('{name}', sub.name));
     } catch {
       toast.error(appT.toastErrorAction);
     }
@@ -416,6 +453,7 @@ function SubTrackerContent() {
         </section>
 
         {/* Controls Bar */}
+        {allSubs.length > 0 ? (
         <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <div className="relative min-w-0 flex-1">
@@ -497,10 +535,15 @@ function SubTrackerContent() {
             })}
           </div>
         </section>
+        ) : null}
 
         {/* Subscriptions List */}
         <section>
-          {allSubs.length === 0 ? (
+          {isLoading ? (
+            <div className="rounded-2xl border border-zinc-200 bg-white px-6 py-12 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              {appT.loading}
+            </div>
+          ) : allSubs.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                 <CalendarDays className="h-6 w-6" aria-hidden="true" />
@@ -560,20 +603,38 @@ function SubTrackerContent() {
                     dueStatus === 'today' ||
                     dueStatus === 'soon');
 
+                const cycleLabel =
+                  sub.billingCycle === 'weekly'
+                    ? appT.cycleWeekly
+                    : sub.billingCycle === 'monthly'
+                      ? appT.cycleMonthly
+                      : sub.billingCycle === 'quarterly'
+                        ? appT.cycleQuarterly
+                        : appT.cycleYearly;
+
+                const cycleShort =
+                  sub.billingCycle === 'weekly'
+                    ? appT.perWeekShort
+                    : sub.billingCycle === 'monthly'
+                      ? appT.perMonthShort
+                      : sub.billingCycle === 'quarterly'
+                        ? appT.perQuarterShort
+                        : appT.perYearShort;
+
                 const equivLabel =
-                  sub.billingCycle === 'monthly'
-                    ? appT.approxPerYear.replace(
+                  sub.billingCycle === 'yearly'
+                    ? appT.approxPerMonth.replace(
                         '{amount}',
                         formatCurrency(
-                          getYearlyEquivalent(sub),
+                          getMonthlyEquivalent(sub),
                           sub.currency,
                           language,
                         ),
                       )
-                    : appT.approxPerMonth.replace(
+                    : appT.approxPerYear.replace(
                         '{amount}',
                         formatCurrency(
-                          getMonthlyEquivalent(sub),
+                          getYearlyEquivalent(sub),
                           sub.currency,
                           language,
                         ),
@@ -594,9 +655,7 @@ function SubTrackerContent() {
                             {getCategoryLabel(sub.category, appT.categories)}
                           </span>
                           <span className="inline-flex items-center rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                            {sub.billingCycle === 'monthly'
-                              ? appT.cycleMonthly
-                              : appT.cycleYearly}
+                            {cycleLabel}
                           </span>
                         </div>
 
@@ -622,9 +681,7 @@ function SubTrackerContent() {
                         <p className="text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
                           {formatCurrency(sub.price, sub.currency, language)}
                           <span className="ml-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                            {sub.billingCycle === 'monthly'
-                              ? appT.perMonthShort
-                              : appT.perYearShort}
+                            {cycleShort}
                           </span>
                         </p>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -670,6 +727,43 @@ function SubTrackerContent() {
                             </>
                           )}
                         </button>
+
+                        {sub.active ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadIcs(sub)}
+                            title={appT.addToCalendar}
+                            aria-label={`${appT.addToCalendar}: ${sub.name}`}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
+                          >
+                            <CalendarPlus
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span className="hidden sm:inline">
+                              {appT.addToCalendar}
+                            </span>
+                          </button>
+                        ) : null}
+
+                        {sub.manageUrl ? (
+                          <a
+                            href={sub.manageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={appT.manageLink}
+                            aria-label={`${appT.manageLink}: ${sub.name}`}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                          >
+                            <ExternalLink
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span className="hidden sm:inline">
+                              {appT.manageLink}
+                            </span>
+                          </a>
+                        ) : null}
                       </div>
 
                       <div className="flex items-center gap-1.5">
