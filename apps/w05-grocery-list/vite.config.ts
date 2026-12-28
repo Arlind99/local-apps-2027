@@ -9,11 +9,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       manifest: {
         name: 'Smart Grocery List',
-        short_name: 'Smart Grocery List',
-        theme_color: '#09090b',
+        short_name: 'Grocery List',
+        description: 'Local-First PWA Smart Grocery List & Budget Tracker',
+        theme_color: '#059669',
         background_color: '#09090b',
         display: 'standalone',
       },
