@@ -1,4 +1,18 @@
 import Dexie, { type Table } from 'dexie';
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_STANDARD_FLAGS,
+  DEFAULT_VISIBLE_FIELDS,
+  type AccentColor,
+  type CurrencyDisplayMode,
+  type DateFormatMode,
+  type FeatureFlags,
+  type FontScale,
+  type ThemeMode,
+  type VisibleCardFields,
+} from './db/defaults';
+
+export * from './db/defaults';
 
 export const APP_ID = 'w05-grocery-list';
 
@@ -19,9 +33,9 @@ export const CURRENCIES: readonly Currency[] = ['EUR', 'USD', 'GBP'];
 export const ITEM_UNITS: readonly ItemUnit[] = ['pcs', 'kg', 'g', 'L', 'pack'];
 export const GROCERY_CATEGORIES: readonly GroceryCategory[] = [
   'produce',
+  'bakery',
   'dairy',
   'meat',
-  'bakery',
   'pantry',
   'drinks',
   'frozen',
@@ -31,8 +45,36 @@ export const GROCERY_CATEGORIES: readonly GroceryCategory[] = [
 
 export const SETTINGS_ID = 1;
 
+export interface ShoppingList {
+  id?: number;
+  name: string;
+  icon?: string;
+  budgetLimit: number | null;
+  isTemplate: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface CategoryRecord {
+  id?: number;
+  key: string;
+  labelSq: string;
+  labelEn: string;
+  icon: string;
+  color: string;
+  aisleOrder: number;
+  isCustom: boolean;
+}
+
+export interface PriceHistoryEntry {
+  price: number;
+  date: string;
+  storeName?: string;
+}
+
 export interface GroceryItem {
   id?: number;
+  listId?: number;
   name: string;
   quantity: number;
   unit: ItemUnit;
@@ -40,7 +82,13 @@ export interface GroceryItem {
   category: GroceryCategory;
   checked: boolean;
   notes?: string;
+  discountPercent?: number;
+  promoPrice?: number | null;
+  splitTag?: 'shared' | 'personal' | string;
+  imageDataUrl?: string;
+  sortOrder?: number;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CatalogItem {
@@ -52,6 +100,9 @@ export interface CatalogItem {
   category: GroceryCategory;
   useCount: number;
   lastUsedAt: string;
+  isFavorite?: boolean;
+  barcode?: string;
+  priceHistory?: PriceHistoryEntry[];
 }
 
 export interface CartItemSnapshot {
@@ -61,16 +112,23 @@ export interface CartItemSnapshot {
   estimatedPrice: number;
   category: string;
   notes?: string;
+  discountPercent?: number;
+  promoPrice?: number | null;
+  splitTag?: string;
 }
 
 export interface ShoppingCart {
   id?: number;
   name: string;
+  listName?: string;
   storeName?: string;
   note?: string;
   currency: Currency;
   estimatedTotal: number;
   actualTotal?: number;
+  taxRate?: number;
+  discountTotal?: number;
+  splitSummary?: Record<string, number>;
   itemCount: number;
   items: CartItemSnapshot[];
   completedAt: string;
@@ -80,19 +138,46 @@ export interface GrocerySettings {
   id?: number;
   currency: Currency;
   groupByCategory: boolean;
+  activeListId?: number;
+  compactView?: boolean;
+  theme?: ThemeMode;
+  accentColor?: AccentColor;
+  fontScale?: FontScale;
+  dateFormat?: DateFormatMode;
+  currencyDisplay?: CurrencyDisplayMode;
+  customUnits?: string[];
+  visibleFields?: VisibleCardFields;
+  taxEnabled?: boolean;
+  taxRate?: number;
+  onboardingCompleted?: boolean;
+  featureFlags?: FeatureFlags;
 }
 
 export const DEFAULT_SETTINGS: GrocerySettings = {
   id: SETTINGS_ID,
   currency: 'EUR',
   groupByCategory: true,
+  compactView: false,
+  theme: 'system',
+  accentColor: 'emerald',
+  fontScale: 'normal',
+  dateFormat: 'DD/MM/YYYY',
+  currencyDisplay: 'auto',
+  customUnits: [],
+  visibleFields: DEFAULT_VISIBLE_FIELDS,
+  taxEnabled: false,
+  taxRate: 18,
+  onboardingCompleted: false,
+  featureFlags: DEFAULT_STANDARD_FLAGS,
 };
 
 export class GroceryListDatabase extends Dexie {
+  lists!: Table<ShoppingList, number>;
   items!: Table<GroceryItem, number>;
   catalog!: Table<CatalogItem, number>;
   settings!: Table<GrocerySettings, number>;
   carts!: Table<ShoppingCart, number>;
+  categories!: Table<CategoryRecord, number>;
 
   constructor() {
     super(APP_ID);
@@ -107,7 +192,110 @@ export class GroceryListDatabase extends Dexie {
       settings: 'id',
       carts: '++id, completedAt',
     });
+    this.version(3)
+      .stores({
+        lists: '++id, name, sortOrder, isTemplate, createdAt',
+        items: '++id, listId, name, category, checked, sortOrder, createdAt',
+        catalog:
+          '++id, normalizedName, category, useCount, lastUsedAt, isFavorite, barcode',
+        settings: 'id',
+        carts: '++id, completedAt, storeName',
+        categories: '++id, &key, aisleOrder, isCustom',
+      })
+      .upgrade(async (tx) => {
+        const now = new Date().toISOString();
+        const listsTable = tx.table('lists');
+        let defaultListId: number;
+        const existingLists = await listsTable.toArray();
+        if (existingLists.length === 0) {
+          defaultListId = (await listsTable.add({
+            name: 'Lista Kryesore',
+            icon: 'ShoppingCart',
+            budgetLimit: null,
+            isTemplate: false,
+            sortOrder: 0,
+            createdAt: now,
+          })) as number;
+        } else {
+          defaultListId = existingLists[0].id as number;
+        }
+
+        await tx
+          .table('items')
+          .toCollection()
+          .modify((item: GroceryItem) => {
+            if (!item.listId) item.listId = defaultListId;
+            if (item.sortOrder === undefined) item.sortOrder = item.id ?? 0;
+          });
+
+        const categoriesTable = tx.table('categories');
+        const existingCats = await categoriesTable.count();
+        if (existingCats === 0) {
+          await categoriesTable.bulkAdd(DEFAULT_CATEGORIES);
+        }
+
+        const settingsTable = tx.table('settings');
+        const currentSettings = await settingsTable.get(SETTINGS_ID);
+        if (currentSettings) {
+          await settingsTable.put({
+            ...DEFAULT_SETTINGS,
+            ...currentSettings,
+            activeListId: currentSettings.activeListId ?? defaultListId,
+            featureFlags:
+              currentSettings.featureFlags ?? DEFAULT_STANDARD_FLAGS,
+            visibleFields:
+              currentSettings.visibleFields ?? DEFAULT_VISIBLE_FIELDS,
+          });
+        } else {
+          await settingsTable.put({
+            ...DEFAULT_SETTINGS,
+            activeListId: defaultListId,
+          });
+        }
+      });
   }
 }
 
 export const db = new GroceryListDatabase();
+
+/** Ensures default list, categories, and settings exist on fresh installs. */
+export async function ensureDatabaseSeeded(): Promise<number> {
+  const now = new Date().toISOString();
+  const catCount = await db.categories.count();
+  if (catCount === 0) {
+    await db.categories.bulkPut(DEFAULT_CATEGORIES);
+  }
+
+  let lists = await db.lists.orderBy('sortOrder').toArray();
+  let defaultListId: number;
+  if (lists.length === 0) {
+    defaultListId = await db.lists.add({
+      name: 'Lista Kryesore',
+      icon: 'ShoppingCart',
+      budgetLimit: null,
+      isTemplate: false,
+      sortOrder: 0,
+      createdAt: now,
+    });
+  } else {
+    defaultListId = lists[0].id!;
+  }
+
+  const settings = await db.settings.get(SETTINGS_ID);
+  if (!settings) {
+    await db.settings.put({
+      ...DEFAULT_SETTINGS,
+      activeListId: defaultListId,
+    });
+  } else {
+    const patch: Partial<GrocerySettings> = {};
+    if (!settings.activeListId) patch.activeListId = defaultListId;
+    if (!settings.featureFlags) patch.featureFlags = DEFAULT_STANDARD_FLAGS;
+    if (!settings.visibleFields) patch.visibleFields = DEFAULT_VISIBLE_FIELDS;
+    if (Object.keys(patch).length > 0) {
+      await db.settings.update(SETTINGS_ID, patch);
+    }
+  }
+
+  return defaultListId;
+}
