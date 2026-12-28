@@ -153,6 +153,50 @@ export interface GrocerySettings {
   featureFlags?: FeatureFlags;
 }
 
+
+export interface RecipeIngredient {
+  name: string;
+  quantity: number;
+  unit: ItemUnit;
+  category: GroceryCategory;
+}
+
+export interface RecipeRecord {
+  id?: number;
+  name: string;
+  category: string;
+  servings?: number;
+  ingredients: RecipeIngredient[];
+  createdAt: string;
+}
+
+export interface MealPlanEntry {
+  id?: number;
+  dayKey: string; // Mon..Sun
+  mealSlot: 'lunch' | 'dinner';
+  recipeId: number;
+}
+
+export interface PantryItem {
+  id?: number;
+  name: string;
+  category: GroceryCategory;
+  quantity: number;
+  unit: ItemUnit;
+  expiryDate?: string; // YYYY-MM-DD
+  status: 'ok' | 'low' | 'out';
+  updatedAt: string;
+}
+
+export interface LoyaltyCard {
+  id?: number;
+  storeName: string;
+  cardNumber: string;
+  color: string;
+  barcodeFormat: 'QR' | 'CODE128';
+  createdAt: string;
+}
+
 export const DEFAULT_SETTINGS: GrocerySettings = {
   id: SETTINGS_ID,
   currency: 'EUR',
@@ -178,6 +222,10 @@ export class GroceryListDatabase extends Dexie {
   settings!: Table<GrocerySettings, number>;
   carts!: Table<ShoppingCart, number>;
   categories!: Table<CategoryRecord, number>;
+  recipes!: Table<RecipeRecord, number>;
+  mealPlans!: Table<MealPlanEntry, number>;
+  pantry!: Table<PantryItem, number>;
+  loyaltyCards!: Table<LoyaltyCard, number>;
 
   constructor() {
     super(APP_ID);
@@ -253,6 +301,20 @@ export class GroceryListDatabase extends Dexie {
           });
         }
       });
+
+    this.version(5).stores({
+      lists: '++id, name, sortOrder, isTemplate, createdAt',
+      items: '++id, listId, name, category, checked, sortOrder, createdAt',
+      catalog:
+        '++id, normalizedName, category, useCount, lastUsedAt, isFavorite, barcode',
+      settings: 'id',
+      carts: '++id, completedAt, storeName',
+      categories: '++id, &key, aisleOrder, isCustom',
+      recipes: '++id, name, category, createdAt',
+      mealPlans: '++id, dayKey, mealSlot, recipeId',
+      pantry: '++id, name, category, expiryDate, status',
+      loyaltyCards: '++id, storeName, barcodeFormat',
+    });
   }
 }
 
