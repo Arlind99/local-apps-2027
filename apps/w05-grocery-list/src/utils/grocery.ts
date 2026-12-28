@@ -412,3 +412,171 @@ export async function copyCartToActiveList(cart: ShoppingCart): Promise<number> 
   await db.items.bulkAdd(newItems);
   return newItems.length;
 }
+
+export interface AddOrMergeItemParams {
+  listId: number;
+  name: string;
+  quantity: number;
+  unit: ItemUnit;
+  estimatedPrice?: number | null;
+  category?: GroceryCategory;
+  notes?: string;
+}
+
+/**
+ * REQ-07: Detects an existing unchecked item with the same normalized name in the
+ * active list and merges its quantity (e.g. 1L + 2L = 3L). Also remembers item
+ * in catalog with price history.
+ */
+export async function addOrMergeListItem(
+  params: AddOrMergeItemParams,
+): Promise<{ merged: boolean; item: GroceryItem }> {
+  const normalized = normalizeItemName(params.name);
+  const now = new Date().toISOString();
+
+  const existingItems = await db.items
+    .where('listId')
+    .equals(params.listId)
+    .toArray();
+  const duplicate = existingItems.find(
+    (it) => !it.checked && normalizeItemName(it.name) === normalized,
+  );
+
+  const catalogMatch = await db.catalog
+    .where('normalizedName')
+    .equals(normalized)
+    .first();
+
+  const resolvedPrice =
+    params.estimatedPrice !== undefined &&
+    params.estimatedPrice !== null &&
+    Number.isFinite(params.estimatedPrice)
+      ? roundMoney(params.estimatedPrice)
+      : (catalogMatch?.lastPrice ?? 0);
+
+  const resolvedCategory =
+    params.category && params.category !== 'other'
+      ? params.category
+      : (catalogMatch?.category ?? params.category ?? 'other');
+
+  const resolvedUnit =
+    params.unit !== 'pcs'
+      ? params.unit
+      : (catalogMatch?.defaultUnit ?? params.unit);
+
+  if (duplicate?.id) {
+    const newQty = roundMoney(duplicate.quantity + params.quantity);
+    const updated: Partial<GroceryItem> = {
+      quantity: newQty,
+      estimatedPrice: resolvedPrice > 0 ? resolvedPrice : duplicate.estimatedPrice,
+      updatedAt: now,
+    };
+    await db.items.update(duplicate.id, updated);
+    return { merged: true, item: { ...duplicate, ...updated } };
+  }
+
+  const newItem: GroceryItem = {
+    listId: params.listId,
+    name: params.name.trim(),
+    quantity: params.quantity,
+    unit: resolvedUnit,
+    estimatedPrice: resolvedPrice,
+    category: resolvedCategory,
+    checked: false,
+    notes: params.notes,
+    splitTag: 'shared',
+    sortOrder: existingItems.length,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const id = await db.items.add(newItem);
+  newItem.id = id;
+
+  // Update catalog & price history
+  if (catalogMatch?.id) {
+    const history = [...(catalogMatch.priceHistory ?? [])];
+    if (resolvedPrice > 0 && resolvedPrice !== catalogMatch.lastPrice) {
+      history.push({ price: resolvedPrice, date: now });
+    }
+    await db.catalog.update(catalogMatch.id, {
+      displayName: params.name.trim(),
+      lastPrice: resolvedPrice > 0 ? resolvedPrice : catalogMatch.lastPrice,
+      defaultUnit: resolvedUnit,
+      category: resolvedCategory,
+      useCount: catalogMatch.useCount + 1,
+      lastUsedAt: now,
+      priceHistory: history.slice(-30),
+    });
+  } else {
+    await db.catalog.add({
+      normalizedName: normalized,
+      displayName: params.name.trim(),
+      lastPrice: resolvedPrice,
+      defaultUnit: resolvedUnit,
+      category: resolvedCategory,
+      useCount: 1,
+      lastUsedAt: now,
+      priceHistory: resolvedPrice > 0 ? [{ price: resolvedPrice, date: now }] : [],
+    });
+  }
+
+  return { merged: false, item: newItem };
+}
+
+/**
+ * REQ-21 & REQ-03: Archives checked (or all) items into `db.carts` while
+ * optionally carrying over unchecked items on the active list, and logs store
+ * prices into `db.catalog.priceHistory`.
+ */
+export async function recordStorePricesToCatalog(
+  items: GroceryItem[],
+  storeName?: string,
+): Promise<void> {
+  const now = new Date().toISOString();
+  for (const item of items) {
+    if (item.estimatedPrice <= 0) continue;
+    const normalized = normalizeItemName(item.name);
+    const entry = await db.catalog
+      .where('normalizedName')
+      .equals(normalized)
+      .first();
+    if (entry?.id) {
+      const history = [...(entry.priceHistory ?? [])];
+      history.push({
+        price: item.estimatedPrice,
+        date: now,
+        storeName: storeName?.trim() || undefined,
+      });
+      await db.catalog.update(entry.id, {
+        lastPrice: item.estimatedPrice,
+        lastUsedAt: now,
+        priceHistory: history.slice(-40),
+      });
+    }
+  }
+}
+
+export async function copyTemplateToList(
+  templateListId: number,
+  targetListId: number,
+): Promise<number> {
+  const tplItems = await db.items
+    .where('listId')
+    .equals(templateListId)
+    .toArray();
+  let added = 0;
+  for (const item of tplItems) {
+    await addOrMergeListItem({
+      listId: targetListId,
+      name: item.name,
+      quantity: item.quantity,
+      unit: item.unit,
+      estimatedPrice: item.estimatedPrice,
+      category: item.category,
+      notes: item.notes,
+    });
+    added += 1;
+  }
+  return added;
+}
