@@ -20,7 +20,7 @@ import {
   Star,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import {
   CatalogItemModal,
@@ -51,7 +51,10 @@ import { AisleOrderModal } from './features/catalog/AisleOrderModal';
 import { CatalogTabView } from './features/catalog/CatalogTabView';
 import { ListSwitcherBar } from './features/multi-list/ListSwitcherBar';
 import { FeatureProvider, useFeatures } from './features/settings/FeatureContext';
+import { OnboardingModal } from './features/settings/OnboardingModal';
 import { SettingsModal } from './features/settings/SettingsModal';
+
+const SpendingDashboard = lazy(() => import('./features/history-analytics/SpendingDashboard'));
 import {
   AdvancedFilterBar,
   type QuickFilterMode,
@@ -806,9 +809,25 @@ function GroceryListContent() {
           />
         ) : null}
 
-        {/* Placeholder tabs for Sprint 4, 5, 6 modules */}
-        {activeTab === 'analytics' ||
-        activeTab === 'recipes' ||
+        {/* ANALYTICS TAB (Lazy-Loaded REQ-14 & REQ-57) */}
+        {activeTab === 'analytics' ? (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
+                {isSq ? 'Duke ngarkuar analitikën...' : 'Loading analytics...'}
+              </div>
+            }
+          >
+            <SpendingDashboard
+              carts={carts}
+              currency={settings.currency}
+              getCategoryLabel={getCategoryLabel}
+            />
+          </Suspense>
+        ) : null}
+
+        {/* Placeholder tabs for Sprint 5, 6 modules */}
+        {activeTab === 'recipes' ||
         activeTab === 'pantry' ||
         activeTab === 'tools' ? (
           <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
@@ -841,6 +860,8 @@ function GroceryListContent() {
       ) : null}
 
       {/* Modals */}
+      <OnboardingModal />
+
       <SettingsModal
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
