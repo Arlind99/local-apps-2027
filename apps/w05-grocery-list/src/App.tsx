@@ -47,6 +47,8 @@ import {
   type ItemUnit,
   type ShoppingCart as ShoppingCartRecord,
 } from './db';
+import { AisleOrderModal } from './features/catalog/AisleOrderModal';
+import { CatalogTabView } from './features/catalog/CatalogTabView';
 import { ListSwitcherBar } from './features/multi-list/ListSwitcherBar';
 import { FeatureProvider, useFeatures } from './features/settings/FeatureContext';
 import { SettingsModal } from './features/settings/SettingsModal';
@@ -91,6 +93,7 @@ function GroceryListContent() {
   const [inStoreMode, setInStoreMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [aisleModalOpen, setAisleModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<QuickFilterMode>('all');
 
@@ -768,81 +771,27 @@ function GroceryListContent() {
 
         {/* CATALOG TAB */}
         {activeTab === 'catalog' ? (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">
-                {isSq ? 'Katalogu i Zgjuar & Të Preferuarat' : 'Smart Catalog & Favorites'}
-              </h2>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditingCatalog({
-                    normalizedName: '',
-                    displayName: '',
-                    lastPrice: 0,
-                    defaultUnit: 'pcs',
-                    category: 'other',
-                    useCount: 0,
-                    lastUsedAt: new Date().toISOString(),
-                  })
-                }
-                className="btn-accent rounded-xl px-3.5 py-2 text-xs font-semibold"
-              >
-                + {isSq ? 'Produkt i ri' : 'New Item'}
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
-              {catalog.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <div className="flex items-start justify-between gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAddFromCatalog(entry)}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <p className="truncate text-sm font-bold">
-                        {entry.displayName}
-                      </p>
-                      <p className="text-xs text-zinc-500">
-                        {getCategoryLabel(entry.category)} • {entry.useCount}x
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFavorite(entry)}
-                      aria-label="Favorite"
-                      className="p-1"
-                    >
-                      <Star
-                        className={`h-4 w-4 ${
-                          entry.isFavorite
-                            ? 'fill-amber-400 text-amber-400'
-                            : 'text-zinc-300 dark:text-zinc-600'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-zinc-100 pt-2 text-xs dark:border-zinc-800">
-                    <span className="font-semibold tabular-nums">
-                      {flags.enablePrices && entry.lastPrice > 0
-                        ? formatCurrency(entry.lastPrice, settings.currency, language)
-                        : '—'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAddFromCatalog(entry)}
-                      className="rounded-lg bg-emerald-500/15 px-2 py-1 font-semibold text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
-                    >
-                      + {isSq ? 'Shto' : 'Add'}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <CatalogTabView
+            catalog={catalog}
+            currency={settings.currency}
+            showPrices={flags.enablePrices}
+            showPriceHistory={flags.enablePriceHistory}
+            getCategoryLabel={getCategoryLabel}
+            onQuickAdd={handleQuickAddFromCatalog}
+            onToggleFavorite={handleToggleFavorite}
+            onNewCatalogItem={() =>
+              setEditingCatalog({
+                normalizedName: '',
+                displayName: '',
+                lastPrice: 0,
+                defaultUnit: 'pcs',
+                category: 'other',
+                useCount: 0,
+                lastUsedAt: new Date().toISOString(),
+              })
+            }
+            onOpenAisleOrder={() => setAisleModalOpen(true)}
+          />
         ) : null}
 
         {/* HISTORY TAB */}
@@ -896,6 +845,8 @@ function GroceryListContent() {
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
       />
+
+      <AisleOrderModal isOpen={aisleModalOpen} onClose={() => setAisleModalOpen(false)} categories={categories} />
 
       <ShareListModal
         isOpen={shareOpen}
