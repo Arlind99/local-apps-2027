@@ -191,7 +191,14 @@ export default function RecipesAndMealPlannerTab({
                 </div>
                 <button
                   type="button"
-                  onClick={() => r.id && db.recipes.delete(r.id)}
+                  onClick={async () => {
+                    if (!r.id) return;
+                    await db.transaction('rw', db.recipes, db.mealPlans, async () => {
+                      await db.mealPlans.where('recipeId').equals(r.id!).delete();
+                      await db.recipes.delete(r.id!);
+                    });
+                    toast.success(isSq ? 'Receta u fshi' : 'Recipe deleted');
+                  }}
                   className="rounded-lg p-1 text-zinc-400 hover:text-rose-500"
                 >
                   <Trash2 className="h-4 w-4" />

@@ -55,6 +55,9 @@ export function SwipeableGroceryRow({
   const isSq = language === 'sq';
 
   const startX = useRef<number | null>(null);
+  const startY = useRef<number | null>(null);
+  const isHorizontalSwipe = useRef<boolean | null>(null);
+  const didSwipe = useRef(false);
   const [offsetX, setOffsetX] = useState(0);
 
   const visual = getCategoryVisual(item.category);
@@ -74,12 +77,22 @@ export function SwipeableGroceryRow({
 
   const handleTouchStart = (e: TouchEvent) => {
     startX.current = e.touches[0].clientX;
+    startY.current = e.touches[0].clientY;
+    isHorizontalSwipe.current = null;
+    didSwipe.current = false;
   };
 
   const handleTouchMove = (e: TouchEvent) => {
-    if (startX.current === null) return;
+    if (startX.current === null || startY.current === null) return;
     const dx = e.touches[0].clientX - startX.current;
-    if (Math.abs(dx) > 12) {
+    const dy = e.touches[0].clientY - startY.current;
+
+    if (isHorizontalSwipe.current === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+      isHorizontalSwipe.current = Math.abs(dx) > Math.abs(dy) * 1.2;
+    }
+
+    if (isHorizontalSwipe.current) {
+      didSwipe.current = true;
       setOffsetX(Math.max(-96, Math.min(96, dx)));
     }
   };
@@ -94,6 +107,8 @@ export function SwipeableGroceryRow({
     }
     setOffsetX(0);
     startX.current = null;
+    startY.current = null;
+    isHorizontalSwipe.current = null;
   };
 
   return (
@@ -161,8 +176,23 @@ export function SwipeableGroceryRow({
           />
         ) : null}
 
-        {/* Content */}
-        <div className="min-w-0 flex-1">
+        {/* Content (tap to edit when not in In-Store Mode) */}
+        <div
+          role={!inStoreMode ? 'button' : undefined}
+          tabIndex={!inStoreMode ? 0 : undefined}
+          onClick={() => {
+            if (inStoreMode || didSwipe.current) return;
+            onEdit(item);
+          }}
+          onKeyDown={(e) => {
+            if (inStoreMode) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onEdit(item);
+            }
+          }}
+          className={`min-w-0 flex-1 ${!inStoreMode ? 'cursor-pointer' : ''}`}
+        >
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={`truncate font-semibold ${
@@ -195,7 +225,10 @@ export function SwipeableGroceryRow({
             {showSplit && onToggleSplit && !inStoreMode ? (
               <button
                 type="button"
-                onClick={() => onToggleSplit(item)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSplit(item);
+                }}
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                   item.splitTag === 'personal'
                     ? 'bg-purple-500/15 text-purple-600 dark:text-purple-300'
@@ -272,7 +305,7 @@ export function SwipeableGroceryRow({
           ) : null}
 
           {!inStoreMode ? (
-            <div className="hidden items-center gap-0.5 sm:flex">
+            <div className="flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => onEdit(item)}
@@ -288,7 +321,7 @@ export function SwipeableGroceryRow({
                   onDelete(item);
                 }}
                 aria-label={isSq ? 'Fshi' : 'Delete'}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-600"
+                className="hidden rounded-lg p-1.5 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-600 sm:inline-flex"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

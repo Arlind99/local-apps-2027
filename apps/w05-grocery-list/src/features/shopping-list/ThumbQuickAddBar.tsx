@@ -11,6 +11,7 @@ interface ThumbQuickAddBarProps {
   showPrices: boolean;
   enableVoice: boolean;
   enableBarcode: boolean;
+  inStoreMode?: boolean;
   inputRef?: React.RefObject<HTMLInputElement | null>;
   onAddParsed: (parsed: SmartParseResult) => Promise<void>;
   onOpenBarcodeScanner?: () => void;
@@ -21,6 +22,7 @@ export function ThumbQuickAddBar({
   showPrices,
   enableVoice,
   enableBarcode,
+  inStoreMode = false,
   inputRef,
   onAddParsed,
   onOpenBarcodeScanner,
@@ -93,7 +95,11 @@ export function ThumbQuickAddBar({
   };
 
   return (
-    <div className="fixed right-0 bottom-16 left-0 z-30 border-t border-zinc-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 sm:bottom-0">
+    <div
+      className={`fixed right-0 left-0 z-30 border-t border-zinc-200 bg-white/95 px-3 py-2.5 shadow-lg backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 sm:bottom-0 ${
+        inStoreMode ? 'bottom-0' : 'bottom-16'
+      }`}
+    >
       <div className="mx-auto max-w-5xl">
         {/* Live Smart Parse Chips (REQ-39) */}
         {text.trim().length > 0 ? (

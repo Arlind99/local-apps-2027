@@ -113,22 +113,30 @@ export default function ProToolsTab({
   };
 
   // REQ-27: Export / Print Active List as PDF
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
   const handlePrintPdf = () => {
     const win = window.open('', '_blank', 'width=800,height=600');
     if (!win) {
       window.print();
       return;
     }
+    const safeTitle = escapeHtml(listName);
     const rowsHtml = items
       .map(
         (i) =>
-          `<tr><td style="padding:6px;border-bottom:1px solid #ddd">${i.checked ? '✓' : '☐'} ${i.name}</td><td style="padding:6px;border-bottom:1px solid #ddd">${i.quantity} ${i.unit}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:right">${formatCurrency(getLineTotal(i), currency, language)}</td></tr>`,
+          `<tr><td style="padding:6px;border-bottom:1px solid #ddd">${i.checked ? '✓' : '☐'} ${escapeHtml(i.name)}</td><td style="padding:6px;border-bottom:1px solid #ddd">${i.quantity} ${escapeHtml(i.unit)}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:right">${formatCurrency(getLineTotal(i), currency, language)}</td></tr>`,
       )
       .join('');
     win.document.write(`
-      <html><head><title>${listName}</title></head>
+      <html><head><title>${safeTitle}</title></head>
       <body style="font-family:sans-serif;padding:24px">
-        <h2>${listName}</h2>
+        <h2>${safeTitle}</h2>
         <table style="width:100%;border-collapse:collapse">${rowsHtml}</table>
       </body></html>
     `);

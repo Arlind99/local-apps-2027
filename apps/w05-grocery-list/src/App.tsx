@@ -85,6 +85,7 @@ import {
   copyCartToActiveList,
   copyTemplateToList,
   formatCurrency,
+  normalizeItemName,
   recordStorePricesToCatalog,
   roundMoney,
   upsertCatalogItem,
@@ -311,8 +312,14 @@ function GroceryListContent() {
 
   const handleStepQuantity = async (item: GroceryItem, delta: number) => {
     if (!item.id) return;
-    const step = item.unit === 'kg' || item.unit === 'L' ? 0.5 : 1;
-    const nextQty = roundMoney(Math.max(step, item.quantity + delta * step));
+    const step =
+      item.unit === 'kg' || item.unit === 'L'
+        ? 0.5
+        : item.unit === 'g'
+          ? 100
+          : 1;
+    const minQty = item.unit === 'g' ? 50 : step;
+    const nextQty = roundMoney(Math.max(minQty, item.quantity + delta * step));
     await db.items.update(item.id, {
       quantity: nextQty,
       updatedAt: new Date().toISOString(),
@@ -429,11 +436,13 @@ function GroceryListContent() {
   const handleSaveCatalog = async (payload: CatalogItemPayload) => {
     if (editingCatalog?.id) {
       await db.catalog.update(editingCatalog.id, {
+        normalizedName: normalizeItemName(payload.displayName),
         displayName: payload.displayName,
         lastPrice: payload.lastPrice,
         defaultUnit: payload.defaultUnit,
         category: payload.category,
       });
+      toast.success(isSq ? 'Katalogu u përditësua' : 'Catalog item updated');
     } else {
       await upsertCatalogItem({
         displayName: payload.displayName,
@@ -442,8 +451,26 @@ function GroceryListContent() {
         category: payload.category,
         incrementUseCount: false,
       });
+      toast.success(isSq ? 'U shtua në katalog' : 'Added to catalog');
     }
     setEditingCatalog(null);
+  };
+
+  const handleDeleteCatalog = async (entry: CatalogItem) => {
+    if (!entry.id) return;
+    const backup = { ...entry };
+    await db.catalog.delete(entry.id);
+    toast(isSq ? `U fshi "${entry.displayName}"` : `Deleted "${entry.displayName}"`, {
+      duration: 5000,
+      action: {
+        label: isSq ? 'Rikthe (Undo)' : 'Undo',
+        onClick: async () => {
+          const copy = { ...backup };
+          delete copy.id;
+          await db.catalog.add(copy);
+        },
+      },
+    });
   };
 
   const handleQuickAddFromCatalog = async (entry: CatalogItem) => {
@@ -468,23 +495,42 @@ function GroceryListContent() {
     listItems.length > 0 && summary.checkedCount === summary.totalCount;
 
   const desktopTabs: { id: AppTab; label: string; icon: typeof ShoppingBasket }[] =
-    [
-      { id: 'list', label: isSq ? 'Lista Aktive' : 'Active List', icon: ShoppingBasket },
-      { id: 'catalog', label: isSq ? 'Katalogu' : 'Catalog', icon: BookOpen },
-      { id: 'history', label: isSq ? 'Historiku' : 'History', icon: History },
-      ...(flags.enableAnalytics
-        ? [{ id: 'analytics' as AppTab, label: isSq ? 'Analitika' : 'Analytics', icon: BarChart3 }]
-        : []),
-      ...(flags.enableRecipes
-        ? [{ id: 'recipes' as AppTab, label: isSq ? 'Receta' : 'Recipes', icon: ChefHat }]
-        : []),
-      ...(flags.enablePantry || flags.enableLoyaltyCards
-        ? [{ id: 'pantry' as AppTab, label: isSq ? 'Qilari & Kartela' : 'Pantry & Cards', icon: Package }]
-        : []),
-      ...(flags.preset === 'pro' || flags.enableDiscountsAndTax || flags.enableQuickSplit
-        ? [{ id: 'tools' as AppTab, label: isSq ? 'Vegla Pro' : 'Pro Tools', icon: Wrench }]
-        : []),
-    ];
+    useMemo(
+      () => [
+        { id: 'list', label: isSq ? 'Lista Aktive' : 'Active List', icon: ShoppingBasket },
+        { id: 'catalog', label: isSq ? 'Katalogu' : 'Catalog', icon: BookOpen },
+        { id: 'history', label: isSq ? 'Historiku' : 'History', icon: History },
+        ...(flags.enableAnalytics
+          ? [{ id: 'analytics' as AppTab, label: isSq ? 'Analitika' : 'Analytics', icon: BarChart3 }]
+          : []),
+        ...(flags.enableRecipes
+          ? [{ id: 'recipes' as AppTab, label: isSq ? 'Receta' : 'Recipes', icon: ChefHat }]
+          : []),
+        ...(flags.enablePantry || flags.enableLoyaltyCards
+          ? [{ id: 'pantry' as AppTab, label: isSq ? 'Qilari & Kartela' : 'Pantry & Cards', icon: Package }]
+          : []),
+        ...(flags.preset === 'pro' || flags.enableDiscountsAndTax || flags.enableQuickSplit
+          ? [{ id: 'tools' as AppTab, label: isSq ? 'Vegla Pro' : 'Pro Tools', icon: Wrench }]
+          : []),
+      ],
+      [
+        isSq,
+        flags.enableAnalytics,
+        flags.enableRecipes,
+        flags.enablePantry,
+        flags.enableLoyaltyCards,
+        flags.preset,
+        flags.enableDiscountsAndTax,
+        flags.enableQuickSplit,
+      ],
+    );
+
+  // Fall back to 'list' if the active tab is disabled via Settings
+  const effectiveActiveTab: AppTab = desktopTabs.some(
+    (tab) => tab.id === activeTab,
+  )
+    ? activeTab
+    : 'list';
 
   return (
     <AppLayout appTitle={appT.appName} appId={APP_ID} db={db}>
@@ -518,7 +564,7 @@ function GroceryListContent() {
           <div className="mb-4 hidden items-center gap-1.5 overflow-x-auto sm:flex">
             {desktopTabs.map((tab) => {
               const Icon = tab.icon;
-              const active = activeTab === tab.id;
+              const active = effectiveActiveTab === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -539,7 +585,7 @@ function GroceryListContent() {
         ) : null}
 
         {/* ACTIVE LIST TAB (with Desktop Split-View REQ-46) */}
-        {activeTab === 'list' ? (
+        {effectiveActiveTab === 'list' ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className={inStoreMode ? 'lg:col-span-12' : 'space-y-4 lg:col-span-8'}>
               {!inStoreMode ? (
@@ -781,7 +827,7 @@ function GroceryListContent() {
         ) : null}
 
         {/* CATALOG TAB */}
-        {activeTab === 'catalog' ? (
+        {effectiveActiveTab === 'catalog' ? (
           <CatalogTabView
             catalog={catalog}
             currency={settings.currency}
@@ -790,6 +836,8 @@ function GroceryListContent() {
             getCategoryLabel={getCategoryLabel}
             onQuickAdd={handleQuickAddFromCatalog}
             onToggleFavorite={handleToggleFavorite}
+            onEditCatalogItem={setEditingCatalog}
+            onDeleteCatalogItem={handleDeleteCatalog}
             onNewCatalogItem={() =>
               setEditingCatalog({
                 normalizedName: '',
@@ -806,7 +854,7 @@ function GroceryListContent() {
         ) : null}
 
         {/* HISTORY TAB */}
-        {activeTab === 'history' ? (
+        {effectiveActiveTab === 'history' ? (
           <HistoryTab
             carts={carts}
             defaultCurrency={settings.currency}
@@ -818,7 +866,7 @@ function GroceryListContent() {
         ) : null}
 
         {/* ANALYTICS TAB (Lazy-Loaded REQ-14 & REQ-57) */}
-        {activeTab === 'analytics' ? (
+        {effectiveActiveTab === 'analytics' ? (
           <Suspense
             fallback={
               <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
@@ -835,7 +883,7 @@ function GroceryListContent() {
         ) : null}
 
         {/* RECIPES & MEAL PLANNER TAB (REQ-08, REQ-24) */}
-        {activeTab === 'recipes' ? (
+        {effectiveActiveTab === 'recipes' ? (
           <Suspense
             fallback={
               <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
@@ -848,7 +896,7 @@ function GroceryListContent() {
         ) : null}
 
         {/* PANTRY, SMART RESTOCK & LOYALTY CARDS TAB (REQ-18, REQ-19, REQ-20) */}
-        {activeTab === 'pantry' ? (
+        {effectiveActiveTab === 'pantry' ? (
           <Suspense
             fallback={
               <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
@@ -866,7 +914,7 @@ function GroceryListContent() {
         ) : null}
 
         {/* PRO TOOLS TAB (REQ-16, REQ-25, REQ-27) */}
-        {activeTab === 'tools' ? (
+        {effectiveActiveTab === 'tools' ? (
           <Suspense
             fallback={
               <div className="rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
@@ -886,12 +934,13 @@ function GroceryListContent() {
       </div>
 
       {/* Thumb-Zone Quick-Add Bar (REQ-32, REQ-39) */}
-      {activeTab === 'list' ? (
+      {effectiveActiveTab === 'list' ? (
         <ThumbQuickAddBar
           currency={settings.currency}
           showPrices={flags.enablePrices}
           enableVoice={flags.enableVoiceInput}
           enableBarcode={flags.enableBarcodeScanner}
+          inStoreMode={inStoreMode}
           inputRef={quickAddInputRef}
           onAddParsed={handleAddParsed}
           onOpenBarcodeScanner={() => setScannerOpen(true)}
@@ -901,7 +950,7 @@ function GroceryListContent() {
       {/* Dynamic Bottom Navigation (REQ-37) */}
       {!inStoreMode ? (
         <DynamicBottomNav
-          activeTab={activeTab}
+          activeTab={effectiveActiveTab}
           onSelectTab={setActiveTab}
           flags={flags}
         />

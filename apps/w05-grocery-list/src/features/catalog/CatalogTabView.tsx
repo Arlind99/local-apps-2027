@@ -3,10 +3,12 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   ArrowUpDown,
+  Pencil,
   Plus,
   Search,
   Star,
   Store,
+  Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { CatalogItem, Currency } from '../../db';
@@ -20,6 +22,8 @@ interface CatalogTabViewProps {
   getCategoryLabel: (key: string) => string;
   onQuickAdd: (entry: CatalogItem) => Promise<void>;
   onToggleFavorite: (entry: CatalogItem) => Promise<void>;
+  onEditCatalogItem: (entry: CatalogItem) => void;
+  onDeleteCatalogItem: (entry: CatalogItem) => Promise<void>;
   onNewCatalogItem: () => void;
   onOpenAisleOrder: () => void;
 }
@@ -34,6 +38,8 @@ export function CatalogTabView({
   getCategoryLabel,
   onQuickAdd,
   onToggleFavorite,
+  onEditCatalogItem,
+  onDeleteCatalogItem,
   onNewCatalogItem,
   onOpenAisleOrder,
 }: CatalogTabViewProps) {
@@ -180,7 +186,7 @@ export function CatalogTabView({
                 </div>
               ) : null}
 
-              <div className="mt-2.5 flex items-center justify-between border-t border-zinc-100 pt-2 text-xs dark:border-zinc-800">
+              <div className="mt-2.5 flex items-center justify-between gap-1 border-t border-zinc-100 pt-2 text-xs dark:border-zinc-800">
                 <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums">
                   {showPrices && entry.lastPrice > 0
                     ? formatCurrency(entry.lastPrice, currency, language)
@@ -192,13 +198,31 @@ export function CatalogTabView({
                     <ArrowDownRight className="h-3.5 w-3.5 text-emerald-500" />
                   ) : null}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onQuickAdd(entry)}
-                  className="rounded-lg bg-emerald-500/15 px-2 py-1 font-semibold text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
-                >
-                  + {isSq ? 'Shto' : 'Add'}
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onEditCatalogItem(entry)}
+                    aria-label={isSq ? 'Edito' : 'Edit'}
+                    className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteCatalogItem(entry)}
+                    aria-label={isSq ? 'Fshi' : 'Delete'}
+                    className="rounded-lg p-1 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-500"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onQuickAdd(entry)}
+                    className="rounded-lg bg-emerald-500/15 px-2 py-1 font-semibold text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
+                  >
+                    + {isSq ? 'Shto' : 'Add'}
+                  </button>
+                </div>
               </div>
             </div>
           );

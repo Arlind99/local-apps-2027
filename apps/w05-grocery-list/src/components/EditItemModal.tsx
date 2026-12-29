@@ -102,10 +102,25 @@ export function EditItemModal({
 
   const parsedQty = parseDecimalInput(quantity);
   const parsedPrice = price.trim() === '' ? 0 : parseDecimalInput(price);
+  const parsedDiscountRaw = discountInput.trim()
+    ? parseDecimalInput(discountInput)
+    : 0;
+  const parsedDiscount =
+    Number.isFinite(parsedDiscountRaw) && parsedDiscountRaw > 0
+      ? Math.min(99, Math.max(0, parsedDiscountRaw))
+      : 0;
+  const parsedPromoRaw = promoInput.trim() ? parseDecimalInput(promoInput) : NaN;
+  const parsedPromo =
+    Number.isFinite(parsedPromoRaw) && parsedPromoRaw >= 0
+      ? roundMoney(parsedPromoRaw)
+      : null;
+
   const previewTotal = getLineTotal({
     quantity: Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 0,
     estimatedPrice:
       Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 0,
+    discountPercent: parsedDiscount,
+    promoPrice: parsedPromo,
   });
 
   const stepQuantity = (delta: number) => {
@@ -152,8 +167,8 @@ export function EditItemModal({
         estimatedPrice: roundMoney(parsedPrice),
         category,
         notes: notes.trim() || undefined,
-        discountPercent: discountInput.trim() ? Number(discountInput.replace(',', '.')) || 0 : 0,
-        promoPrice: promoInput.trim() ? Number(promoInput.replace(',', '.')) : null,
+        discountPercent: parsedDiscount,
+        promoPrice: parsedPromo,
         imageDataUrl,
       });
       onClose();

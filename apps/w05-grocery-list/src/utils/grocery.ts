@@ -20,9 +20,36 @@ export function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-export function getLineTotal(item: Pick<GroceryItem, 'quantity' | 'estimatedPrice'>): number {
+export function getEffectiveUnitPrice(
+  item: Pick<GroceryItem, 'estimatedPrice' | 'discountPercent' | 'promoPrice'>,
+): number {
+  const basePrice = Number.isFinite(item.estimatedPrice) ? item.estimatedPrice : 0;
+  if (
+    item.promoPrice != null &&
+    Number.isFinite(item.promoPrice) &&
+    item.promoPrice >= 0
+  ) {
+    return roundMoney(item.promoPrice);
+  }
+  if (
+    item.discountPercent != null &&
+    Number.isFinite(item.discountPercent) &&
+    item.discountPercent > 0
+  ) {
+    const pct = Math.min(100, Math.max(0, item.discountPercent));
+    return roundMoney(basePrice * (1 - pct / 100));
+  }
+  return basePrice;
+}
+
+export function getLineTotal(
+  item: Pick<
+    GroceryItem,
+    'quantity' | 'estimatedPrice' | 'discountPercent' | 'promoPrice'
+  >,
+): number {
   const qty = Number.isFinite(item.quantity) ? item.quantity : 0;
-  const price = Number.isFinite(item.estimatedPrice) ? item.estimatedPrice : 0;
+  const price = getEffectiveUnitPrice(item);
   return roundMoney(qty * price);
 }
 
@@ -329,9 +356,12 @@ export async function archiveItemsToCart({
     name: item.name,
     quantity: item.quantity,
     unit: item.unit,
-    estimatedPrice: item.estimatedPrice,
+    estimatedPrice: getEffectiveUnitPrice(item),
     category: item.category,
     notes: item.notes,
+    discountPercent: item.discountPercent,
+    promoPrice: item.promoPrice,
+    splitTag: item.splitTag,
   }));
 
   const estimatedCents = itemsToArchive.reduce(

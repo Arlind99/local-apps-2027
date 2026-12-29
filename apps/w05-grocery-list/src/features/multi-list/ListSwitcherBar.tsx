@@ -78,6 +78,18 @@ export function ListSwitcherBar({
         : null;
 
     if (editingList?.id) {
+      if (
+        !editingList.isTemplate &&
+        isTemplateInput &&
+        regularLists.length <= 1
+      ) {
+        toast.error(
+          isSq
+            ? 'Duhet të mbetet të paktën 1 listë aktive'
+            : 'Keep at least 1 active list',
+        );
+        return;
+      }
       await db.lists.update(editingList.id, {
         name: trimmed,
         budgetLimit,
@@ -181,16 +193,28 @@ export function ListSwitcherBar({
           {templateLists.length > 0 && onRefillFromTemplate ? (
             <div className="ml-auto flex shrink-0 items-center gap-1">
               {templateLists.map((tpl) => (
-                <button
+                <div
                   key={tpl.id}
-                  type="button"
-                  onClick={() => tpl.id && onRefillFromTemplate(tpl.id)}
-                  title={isSq ? 'Mbush nga shablloni' : 'Refill from template'}
-                  className="inline-flex items-center gap-1 rounded-full border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300"
                 >
-                  <BookmarkPlus className="h-3 w-3" />
-                  <span>{tpl.name}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => tpl.id && onRefillFromTemplate(tpl.id)}
+                    title={isSq ? 'Mbush nga shablloni' : 'Refill from template'}
+                    className="inline-flex items-center gap-1 hover:underline"
+                  >
+                    <BookmarkPlus className="h-3 w-3" />
+                    <span>{tpl.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(tpl)}
+                    title={isSq ? 'Edito / Fshi shabllonin' : 'Edit / Delete template'}
+                    className="rounded-full p-0.5 opacity-70 hover:opacity-100"
+                  >
+                    <Edit3 className="h-3 w-3" />
+                  </button>
+                </div>
               ))}
             </div>
           ) : null}

@@ -92,17 +92,30 @@ export default function BarcodeScannerModal({
     const trimmed = newName.trim();
     const normalized = trimmed.toLowerCase().replace(/\s+/g, ' ');
 
-    await db.catalog.add({
-      normalizedName: normalized,
-      displayName: trimmed,
-      lastPrice: price,
-      defaultUnit: 'pcs',
-      category: 'other',
-      useCount: 1,
-      lastUsedAt: new Date().toISOString(),
-      barcode: scannedCode,
-      priceHistory: price > 0 ? [{ price, date: new Date().toISOString() }] : [],
-    });
+    const existingByName = await db.catalog
+      .where('normalizedName')
+      .equals(normalized)
+      .first();
+
+    if (existingByName?.id) {
+      await db.catalog.update(existingByName.id, {
+        barcode: scannedCode,
+        lastPrice: price > 0 ? price : existingByName.lastPrice,
+        lastUsedAt: new Date().toISOString(),
+      });
+    } else {
+      await db.catalog.add({
+        normalizedName: normalized,
+        displayName: trimmed,
+        lastPrice: price,
+        defaultUnit: 'pcs',
+        category: 'other',
+        useCount: 1,
+        lastUsedAt: new Date().toISOString(),
+        barcode: scannedCode,
+        priceHistory: price > 0 ? [{ price, date: new Date().toISOString() }] : [],
+      });
+    }
 
     await addOrMergeListItem({
       listId: activeListId,
