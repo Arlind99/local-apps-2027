@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChefHat,
   History,
+  ListPlus,
   Package,
   PartyPopper,
   RotateCcw,
@@ -107,6 +108,10 @@ function GroceryListContent() {
   const [filterMode, setFilterMode] = useState<QuickFilterMode>('all');
 
   const [editingItem, setEditingItem] = useState<GroceryItem | null>(null);
+  const [addItemModalOpen, setAddItemModalOpen] = useState(false);
+  const [addItemInitialName, setAddItemInitialName] = useState<string | undefined>(
+    undefined,
+  );
   const [editingCatalog, setEditingCatalog] = useState<CatalogItem | null>(null);
   const [finishModalOpen, setFinishModalOpen] = useState(false);
   const [editingCart, setEditingCart] = useState<ShoppingCartRecord | null>(null);
@@ -178,6 +183,7 @@ function GroceryListContent() {
         setSettingsOpen(false);
         setShareOpen(false);
         setEditingItem(null);
+        setAddItemModalOpen(false);
         setEditingCatalog(null);
         setFinishModalOpen(false);
         return;
@@ -344,29 +350,64 @@ function GroceryListContent() {
     });
   };
 
-  const handleSaveItemEdit = async (payload: SaveItemPayload) => {
-    if (!editingItem?.id) return;
-    await db.items.update(editingItem.id, {
-      name: payload.name,
-      quantity: payload.quantity,
-      unit: payload.unit,
-      estimatedPrice: payload.estimatedPrice,
-      category: payload.category,
-      notes: payload.notes,
-      discountPercent: payload.discountPercent,
-      promoPrice: payload.promoPrice,
-      imageDataUrl: payload.imageDataUrl,
-      updatedAt: new Date().toISOString(),
-    });
-    await upsertCatalogItem({
-      displayName: payload.name,
-      price: payload.estimatedPrice,
-      unit: payload.unit,
-      category: payload.category,
-      incrementUseCount: false,
-    });
-    setEditingItem(null);
-    toast.success(isSq ? 'Produkti u ruajt' : 'Item saved');
+  const handleOpenAddItemModal = (initialName?: string) => {
+    setAddItemInitialName(initialName);
+    setAddItemModalOpen(true);
+  };
+
+  const handleSaveItem = async (payload: SaveItemPayload) => {
+    const now = new Date().toISOString();
+    if (payload.id) {
+      await db.items.update(payload.id, {
+        name: payload.name,
+        quantity: payload.quantity,
+        unit: payload.unit,
+        estimatedPrice: payload.estimatedPrice,
+        category: payload.category,
+        notes: payload.notes,
+        discountPercent: payload.discountPercent,
+        promoPrice: payload.promoPrice,
+        imageDataUrl: payload.imageDataUrl,
+        updatedAt: now,
+      });
+      await upsertCatalogItem({
+        displayName: payload.name,
+        price: payload.estimatedPrice,
+        unit: payload.unit,
+        category: payload.category,
+        incrementUseCount: false,
+      });
+      setEditingItem(null);
+      toast.success(isSq ? 'Produkti u ruajt' : 'Item saved');
+    } else {
+      await db.items.add({
+        listId: activeListId,
+        name: payload.name,
+        quantity: payload.quantity,
+        unit: payload.unit,
+        estimatedPrice: payload.estimatedPrice,
+        category: payload.category,
+        checked: false,
+        notes: payload.notes,
+        discountPercent: payload.discountPercent,
+        promoPrice: payload.promoPrice,
+        imageDataUrl: payload.imageDataUrl,
+        splitTag: 'shared',
+        sortOrder: listItems.length,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await upsertCatalogItem({
+        displayName: payload.name,
+        price: payload.estimatedPrice,
+        unit: payload.unit,
+        category: payload.category,
+        incrementUseCount: true,
+      });
+      setAddItemModalOpen(false);
+      setAddItemInitialName(undefined);
+      toast.success(isSq ? `"${payload.name}" u shtua në listë` : `Added "${payload.name}" to list`);
+    }
   };
 
   const handleToggleSplit = async (item: GroceryItem) => {
@@ -610,13 +651,25 @@ function GroceryListContent() {
               ) : null}
 
               {!inStoreMode ? (
-                <AdvancedFilterBar
-                  searchQuery={searchQuery}
-                  onSearchChange={setSearchQuery}
-                  filterMode={filterMode}
-                  onFilterModeChange={setFilterMode}
-                  searchInputRef={searchInputRef}
-                />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1">
+                    <AdvancedFilterBar
+                      searchQuery={searchQuery}
+                      onSearchChange={setSearchQuery}
+                      filterMode={filterMode}
+                      onFilterModeChange={setFilterMode}
+                      searchInputRef={searchInputRef}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAddItemModal()}
+                    className="btn-accent inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <ListPlus className="h-4 w-4" />
+                    <span>{isSq ? 'Shto me formë' : 'Add with form'}</span>
+                  </button>
+                </div>
               ) : null}
 
               {/* 100% Completion Celebration Banner (REQ-48) */}
@@ -661,6 +714,14 @@ function GroceryListContent() {
                       : 'Type below (e.g. "2 kg apples 1.50") or quickly fill from:'}
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAddItemModal()}
+                      className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                    >
+                      <ListPlus className="h-3.5 w-3.5" />
+                      <span>{isSq ? 'Shto me formë' : 'Add with form'}</span>
+                    </button>
                     {catalog.some((c) => c.isFavorite) ? (
                       <button
                         type="button"
@@ -943,6 +1004,7 @@ function GroceryListContent() {
           inStoreMode={inStoreMode}
           inputRef={quickAddInputRef}
           onAddParsed={handleAddParsed}
+          onOpenAddModal={handleOpenAddItemModal}
           onOpenBarcodeScanner={() => setScannerOpen(true)}
         />
       ) : null}
@@ -989,7 +1051,21 @@ function GroceryListContent() {
           item={editingItem}
           currency={settings.currency}
           onClose={() => setEditingItem(null)}
-          onSave={handleSaveItemEdit}
+          onSave={handleSaveItem}
+        />
+      ) : null}
+
+      {addItemModalOpen ? (
+        <EditItemModal
+          key={`add-item-${addItemInitialName ?? 'blank'}`}
+          item={null}
+          initialName={addItemInitialName}
+          currency={settings.currency}
+          onClose={() => {
+            setAddItemModalOpen(false);
+            setAddItemInitialName(undefined);
+          }}
+          onSave={handleSaveItem}
         />
       ) : null}
 

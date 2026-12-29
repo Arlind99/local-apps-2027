@@ -1,5 +1,5 @@
 import { useLanguage } from '@local-apps/ui';
-import { Mic, MicOff, Plus, ScanBarcode } from 'lucide-react';
+import { ListPlus, Mic, MicOff, Plus, ScanBarcode } from 'lucide-react';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Currency } from '../../db';
 import { triggerHaptic } from '../../shared/hooks/useHaptics';
@@ -14,6 +14,7 @@ interface ThumbQuickAddBarProps {
   inStoreMode?: boolean;
   inputRef?: React.RefObject<HTMLInputElement | null>;
   onAddParsed: (parsed: SmartParseResult) => Promise<void>;
+  onOpenAddModal?: (initialName?: string) => void;
   onOpenBarcodeScanner?: () => void;
 }
 
@@ -25,6 +26,7 @@ export function ThumbQuickAddBar({
   inStoreMode = false,
   inputRef,
   onAddParsed,
+  onOpenAddModal,
   onOpenBarcodeScanner,
 }: ThumbQuickAddBarProps) {
   const { language } = useLanguage();
@@ -162,6 +164,22 @@ export function ThumbQuickAddBar({
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
             >
               <ScanBarcode className="h-4 w-4" />
+            </button>
+          ) : null}
+
+          {onOpenAddModal ? (
+            <button
+              type="button"
+              onClick={() => {
+                const draft = text.trim();
+                setText('');
+                onOpenAddModal(draft || undefined);
+              }}
+              title={isSq ? 'Shto produkt me formë' : 'Add item with form'}
+              aria-label={isSq ? 'Shto produkt me formë' : 'Add item with form'}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            >
+              <ListPlus className="h-4 w-4" />
             </button>
           ) : null}
 
