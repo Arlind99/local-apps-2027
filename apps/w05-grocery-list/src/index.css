@@ -2,49 +2,205 @@
 @source "../../../packages/ui/src";
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --accent-500: #10b981;
-  --accent-600: #059669;
-  --accent-soft: rgba(16, 185, 129, 0.14);
-}
-
+/* ==========================================================================
+   Default / Emerald Theme (Light & Dark)
+   ========================================================================== */
+:root,
 :root[data-accent="emerald"] {
   --accent-500: #10b981;
   --accent-600: #059669;
   --accent-soft: rgba(16, 185, 129, 0.14);
+
+  --theme-bg: #f2f8f5;
+  --theme-surface: #ffffff;
+  --theme-surface-glass: rgba(255, 255, 255, 0.88);
+  --theme-surface-muted: #e9f3ee;
+  --theme-border: #d2e4db;
 }
 
+.dark,
+.dark[data-accent="emerald"] {
+  --theme-bg: #08120f;
+  --theme-surface: #0f1f1a;
+  --theme-surface-glass: rgba(8, 18, 15, 0.88);
+  --theme-surface-muted: #152923;
+  --theme-border: #1e3a31;
+}
+
+/* ==========================================================================
+   Ocean Theme (Light & Dark)
+   ========================================================================== */
 :root[data-accent="blue"] {
   --accent-500: #0ea5e9;
   --accent-600: #0284c7;
-  --accent-soft: rgba(14, 165, 233, 0.14);
+  --accent-soft: rgba(14, 165, 233, 0.15);
+
+  --theme-bg: #f0f6fc;
+  --theme-surface: #ffffff;
+  --theme-surface-glass: rgba(248, 251, 255, 0.88);
+  --theme-surface-muted: #e4eef8;
+  --theme-border: #c9dcef;
 }
 
+.dark[data-accent="blue"] {
+  --theme-bg: #07101c;
+  --theme-surface: #0e1c2f;
+  --theme-surface-glass: rgba(7, 16, 28, 0.88);
+  --theme-surface-muted: #142640;
+  --theme-border: #1f3657;
+}
+
+/* ==========================================================================
+   Lavender / Indigo Theme (Light & Dark)
+   ========================================================================== */
 :root[data-accent="indigo"] {
   --accent-500: #6366f1;
   --accent-600: #4f46e5;
-  --accent-soft: rgba(99, 102, 241, 0.14);
+  --accent-soft: rgba(99, 102, 241, 0.15);
+
+  --theme-bg: #f4f3fc;
+  --theme-surface: #ffffff;
+  --theme-surface-glass: rgba(251, 250, 255, 0.88);
+  --theme-surface-muted: #e9e7f8;
+  --theme-border: #d5d1ef;
 }
 
+.dark[data-accent="indigo"] {
+  --theme-bg: #0c0b1a;
+  --theme-surface: #15142b;
+  --theme-surface-glass: rgba(12, 11, 26, 0.88);
+  --theme-surface-muted: #1d1b38;
+  --theme-border: #2c2952;
+}
+
+/* ==========================================================================
+   Sunset / Amber Theme (Light & Dark)
+   ========================================================================== */
 :root[data-accent="amber"] {
   --accent-500: #f59e0b;
   --accent-600: #d97706;
-  --accent-soft: rgba(245, 158, 11, 0.15);
+  --accent-soft: rgba(245, 158, 11, 0.16);
+
+  --theme-bg: #fcf6ee;
+  --theme-surface: #fffdf9;
+  --theme-surface-glass: rgba(255, 251, 244, 0.88);
+  --theme-surface-muted: #f5eada;
+  --theme-border: #e7d5be;
+}
+
+.dark[data-accent="amber"] {
+  --theme-bg: #151009;
+  --theme-surface: #20180e;
+  --theme-surface-glass: rgba(21, 16, 9, 0.88);
+  --theme-surface-muted: #2a2013;
+  --theme-border: #3d2e1b;
+}
+
+/* ==========================================================================
+   Rose Theme (Light & Dark)
+   ========================================================================== */
+:root[data-accent="rose"] {
+  --accent-500: #f43f5e;
+  --accent-600: #e11d48;
+  --accent-soft: rgba(244, 63, 94, 0.14);
+
+  --theme-bg: #fcf2f4;
+  --theme-surface: #fffafb;
+  --theme-surface-glass: rgba(255, 248, 250, 0.88);
+  --theme-surface-muted: #f7e4e8;
+  --theme-border: #e9cdd4;
+}
+
+.dark[data-accent="rose"] {
+  --theme-bg: #170a10;
+  --theme-surface: #231119;
+  --theme-surface-glass: rgba(23, 10, 16, 0.88);
+  --theme-surface-muted: #2e1721;
+  --theme-border: #442231;
+}
+
+/* ==========================================================================
+   Sand Theme (Light & Dark)
+   ========================================================================== */
+:root[data-accent="sand"] {
+  --accent-500: #b45309;
+  --accent-600: #92400e;
+  --accent-soft: rgba(180, 83, 9, 0.14);
+
+  --theme-bg: #f6f3ed;
+  --theme-surface: #fdfbf7;
+  --theme-surface-glass: rgba(252, 249, 243, 0.88);
+  --theme-surface-muted: #ede7dc;
+  --theme-border: #dcd3c4;
+}
+
+.dark[data-accent="sand"] {
+  --theme-bg: #13110e;
+  --theme-surface: #1e1b16;
+  --theme-surface-glass: rgba(19, 17, 14, 0.88);
+  --theme-surface-muted: #27231d;
+  --theme-border: #383229;
 }
 
 :root[data-font-scale="large"] {
   font-size: 18px;
 }
 
-.amoled body,
-.amoled .min-h-screen {
-  background-color: #000000 !important;
+/* Apply active theme surface & background tokens across app shell */
+html,
+body,
+.min-h-screen {
+  background-color: var(--theme-bg) !important;
+  transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.amoled header,
-.amoled footer {
-  background-color: rgba(0, 0, 0, 0.92) !important;
-  border-color: #18181b !important;
+header,
+footer,
+nav[aria-label="Primary Navigation"] {
+  background-color: var(--theme-surface-glass) !important;
+  border-color: var(--theme-border) !important;
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-surface {
+  background-color: var(--theme-surface);
+  border-color: var(--theme-border);
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-surface-muted {
+  background-color: var(--theme-surface-muted);
+  border-color: var(--theme-border);
+}
+
+/* Softly tint existing card containers so the whole UI reflects the chosen theme */
+.bg-white,
+.dark .dark\:bg-zinc-900,
+.dark .dark\:bg-zinc-950 {
+  background-color: var(--theme-surface);
+}
+
+.bg-white\/95,
+.bg-white\/90,
+.dark .dark\:bg-zinc-950\/95,
+.dark .dark\:bg-zinc-950\/90 {
+  background-color: var(--theme-surface-glass);
+}
+
+.bg-zinc-50,
+.dark .dark\:bg-zinc-800\/80 {
+  background-color: var(--theme-surface-muted);
+}
+
+.border-zinc-200,
+.border-zinc-200\/80,
+.dark .dark\:border-zinc-800,
+.dark .dark\:border-zinc-800\/80 {
+  border-color: var(--theme-border);
 }
 
 .tabular-nums {
@@ -54,9 +210,64 @@
 .btn-accent {
   background-color: var(--accent-600);
   color: #ffffff;
+  transition:
+    background-color 180ms ease,
+    transform 140ms ease,
+    box-shadow 180ms ease;
 }
 .btn-accent:hover {
   background-color: var(--accent-500);
+}
+.btn-accent:active {
+  transform: scale(0.98);
+}
+
+.accent-ring {
+  border-color: var(--accent-500) !important;
+  box-shadow: 0 0 0 1px var(--accent-500), 0 8px 24px -12px var(--accent-500);
+}
+
+.accent-soft-bg {
+  background-color: var(--accent-soft);
+  color: var(--accent-600);
+}
+.dark .accent-soft-bg {
+  color: var(--accent-500);
+}
+
+/* Smooth GPU-friendly Accordion Animation */
+.settings-accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.settings-accordion-content[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.settings-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@keyframes modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-rise {
+  animation: modal-rise 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes check-pop {

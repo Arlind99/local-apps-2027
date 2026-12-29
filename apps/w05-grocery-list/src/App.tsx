@@ -402,7 +402,7 @@ function GroceryListContent() {
         price: payload.estimatedPrice,
         unit: payload.unit,
         category: payload.category,
-        incrementUseCount: true,
+        incrementUseCount: false,
       });
       setAddItemModalOpen(false);
       setAddItemInitialName(undefined);
@@ -667,7 +667,7 @@ function GroceryListContent() {
                     className="btn-accent inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
                   >
                     <ListPlus className="h-4 w-4" />
-                    <span>{isSq ? 'Shto me formë' : 'Add with form'}</span>
+                    <span>{isSq ? 'Shto produkt' : 'Add item'}</span>
                   </button>
                 </div>
               ) : null}
@@ -685,19 +685,11 @@ function GroceryListContent() {
                       </p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">
                         {isSq
-                          ? 'Arkivo shportën për ta ruajtur në historik dhe analitikë.'
-                          : 'Archive this cart to save it to your history & analytics.'}
+                          ? 'Përfundo blerjen më poshtë për ta ruajtur në historik dhe analitikë.'
+                          : 'Finish shopping below to save it to your history & analytics.'}
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setFinishModalOpen(true)}
-                    className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>{isSq ? 'Arkivo Shportën' : 'Archive Cart'}</span>
-                  </button>
                 </div>
               ) : null}
 
@@ -714,14 +706,6 @@ function GroceryListContent() {
                       : 'Type below (e.g. "2 kg apples 1.50") or quickly fill from:'}
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenAddItemModal()}
-                      className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
-                    >
-                      <ListPlus className="h-3.5 w-3.5" />
-                      <span>{isSq ? 'Shto me formë' : 'Add with form'}</span>
-                    </button>
                     {catalog.some((c) => c.isFavorite) ? (
                       <button
                         type="button"
@@ -1004,7 +988,6 @@ function GroceryListContent() {
           inStoreMode={inStoreMode}
           inputRef={quickAddInputRef}
           onAddParsed={handleAddParsed}
-          onOpenAddModal={handleOpenAddItemModal}
           onOpenBarcodeScanner={() => setScannerOpen(true)}
         />
       ) : null}

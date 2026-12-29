@@ -41,11 +41,12 @@ interface FeatureContextValue {
 const FeatureContext = createContext<FeatureContextValue | null>(null);
 
 function applyAppearanceToDom(
-  theme: ThemeMode,
+  theme: ThemeMode | 'amoled',
   accent: AccentColor,
   fontScale: FontScale,
 ) {
   const root = document.documentElement;
+  const normalizedTheme: ThemeMode = theme === 'amoled' ? 'dark' : theme;
   root.dataset.accent = accent;
   root.dataset.fontScale = fontScale;
 
@@ -54,10 +55,11 @@ function applyAppearanceToDom(
     window.matchMedia('(prefers-color-scheme: dark)').matches;
 
   const resolvedDark =
-    theme === 'dark' || theme === 'amoled' || (theme === 'system' && prefersDark);
+    normalizedTheme === 'dark' ||
+    (normalizedTheme === 'system' && prefersDark);
 
   root.classList.toggle('dark', resolvedDark);
-  root.classList.toggle('amoled', theme === 'amoled');
+  root.classList.remove('amoled');
 }
 
 export function FeatureProvider({ children }: { children: ReactNode }) {
@@ -108,11 +110,24 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
   const flags = settings.featureFlags ?? DEFAULT_STANDARD_FLAGS;
 
   useEffect(() => {
-    applyAppearanceToDom(
-      settings.theme ?? 'system',
-      settings.accentColor ?? 'emerald',
-      settings.fontScale ?? 'normal',
-    );
+    const rawTheme = settings.theme as ThemeMode | 'amoled' | undefined;
+    const activeTheme: ThemeMode =
+      rawTheme === 'amoled' ? 'dark' : (rawTheme ?? 'system');
+    const activeAccent = settings.accentColor ?? 'emerald';
+    const activeFontScale = settings.fontScale ?? 'normal';
+
+    applyAppearanceToDom(activeTheme, activeAccent, activeFontScale);
+
+    if (activeTheme !== 'system' || typeof window === 'undefined') {
+      return;
+    }
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => {
+      applyAppearanceToDom('system', activeAccent, activeFontScale);
+    };
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
   }, [settings.theme, settings.accentColor, settings.fontScale]);
 
   const updateSettings = useCallback(async (patch: Partial<GrocerySettings>) => {

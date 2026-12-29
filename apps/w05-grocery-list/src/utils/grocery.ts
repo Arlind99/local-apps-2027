@@ -158,15 +158,15 @@ export async function upsertCatalogItem({
       lastUsedAt: now,
     });
   } else {
-    await db.catalog.add({
-      normalizedName,
-      displayName: cleanedName,
-      lastPrice: safePrice,
-      defaultUnit: unit,
-      category,
-      useCount: 1,
-      lastUsedAt: now,
-    });
+  await db.catalog.add({
+    normalizedName,
+    displayName: cleanedName,
+    lastPrice: safePrice,
+    defaultUnit: unit,
+    category,
+    useCount: incrementUseCount ? 1 : 0,
+    lastUsedAt: now,
+  });
   }
 }
 
@@ -523,7 +523,7 @@ export async function addOrMergeListItem(
   const id = await db.items.add(newItem);
   newItem.id = id;
 
-  // Update catalog & price history
+  // Update catalog & price history (useCount increments only on Finish Shopping)
   if (catalogMatch?.id) {
     const history = [...(catalogMatch.priceHistory ?? [])];
     if (resolvedPrice > 0 && resolvedPrice !== catalogMatch.lastPrice) {
@@ -534,7 +534,6 @@ export async function addOrMergeListItem(
       lastPrice: resolvedPrice > 0 ? resolvedPrice : catalogMatch.lastPrice,
       defaultUnit: resolvedUnit,
       category: resolvedCategory,
-      useCount: catalogMatch.useCount + 1,
       lastUsedAt: now,
       priceHistory: history.slice(-30),
     });
@@ -545,7 +544,7 @@ export async function addOrMergeListItem(
       lastPrice: resolvedPrice,
       defaultUnit: resolvedUnit,
       category: resolvedCategory,
-      useCount: 1,
+      useCount: 0,
       lastUsedAt: now,
       priceHistory: resolvedPrice > 0 ? [{ price: resolvedPrice, date: now }] : [],
     });
@@ -565,7 +564,6 @@ export async function recordStorePricesToCatalog(
 ): Promise<void> {
   const now = new Date().toISOString();
   for (const item of items) {
-    if (item.estimatedPrice <= 0) continue;
     const normalized = normalizeItemName(item.name);
     const entry = await db.catalog
       .where('normalizedName')
@@ -573,15 +571,38 @@ export async function recordStorePricesToCatalog(
       .first();
     if (entry?.id) {
       const history = [...(entry.priceHistory ?? [])];
-      history.push({
-        price: item.estimatedPrice,
-        date: now,
-        storeName: storeName?.trim() || undefined,
-      });
+      if (item.estimatedPrice > 0) {
+        history.push({
+          price: item.estimatedPrice,
+          date: now,
+          storeName: storeName?.trim() || undefined,
+        });
+      }
       await db.catalog.update(entry.id, {
-        lastPrice: item.estimatedPrice,
+        lastPrice: item.estimatedPrice > 0 ? item.estimatedPrice : entry.lastPrice,
+        useCount: (entry.useCount ?? 0) + 1,
         lastUsedAt: now,
         priceHistory: history.slice(-40),
+      });
+    } else {
+      await db.catalog.add({
+        normalizedName: normalized,
+        displayName: item.name.trim(),
+        lastPrice: item.estimatedPrice > 0 ? item.estimatedPrice : 0,
+        defaultUnit: item.unit,
+        category: item.category,
+        useCount: 1,
+        lastUsedAt: now,
+        priceHistory:
+          item.estimatedPrice > 0
+            ? [
+                {
+                  price: item.estimatedPrice,
+                  date: now,
+                  storeName: storeName?.trim() || undefined,
+                },
+              ]
+            : [],
       });
     }
   }

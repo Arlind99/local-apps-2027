@@ -1,6 +1,12 @@
 export type FeaturePreset = 'minimalist' | 'standard' | 'pro' | 'custom';
-export type ThemeMode = 'light' | 'dark' | 'amoled' | 'system';
-export type AccentColor = 'emerald' | 'blue' | 'indigo' | 'amber';
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type AccentColor =
+  | 'emerald'
+  | 'blue'
+  | 'indigo'
+  | 'amber'
+  | 'rose'
+  | 'sand';
 export type FontScale = 'normal' | 'large';
 export type DateFormatMode = 'DD/MM/YYYY' | 'MM/DD/YYYY';
 export type CurrencyDisplayMode = 'auto' | 'before' | 'after';

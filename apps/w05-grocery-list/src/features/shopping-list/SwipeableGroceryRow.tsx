@@ -60,6 +60,14 @@ export function SwipeableGroceryRow({
   const didSwipe = useRef(false);
   const [offsetX, setOffsetX] = useState(0);
 
+  const minQty =
+    item.unit === 'kg' || item.unit === 'L'
+      ? 0.5
+      : item.unit === 'g'
+        ? 50
+        : 1;
+  const canDecrement = item.quantity > minQty;
+
   const visual = getCategoryVisual(item.category);
   const CategoryIcon = visual.icon;
 
@@ -270,18 +278,20 @@ export function SwipeableGroceryRow({
         <div className="flex shrink-0 items-center gap-1.5">
           {!inStoreMode ? (
             <div className="inline-flex items-center rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/80">
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onStepQuantity(item, -1);
-                }}
-                aria-label="-"
-                className="p-1.5 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <span className="min-w-[1.5rem] text-center text-xs font-bold tabular-nums">
+              {canDecrement ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onStepQuantity(item, -1);
+                  }}
+                  aria-label="-"
+                  className="p-1.5 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+              <span className="min-w-[1.5rem] px-1 text-center text-xs font-bold tabular-nums">
                 {formatQuantity(item.quantity)}
               </span>
               <button
