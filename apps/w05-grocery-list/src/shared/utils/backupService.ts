@@ -36,13 +36,25 @@ export async function downloadBackupJson(): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-export function validateBackupPayload(raw: unknown): GroceryBackupFile {
+export function validateBackupPayload(
+  raw: unknown,
+  language: 'en' | 'sq' = 'en',
+): GroceryBackupFile {
+  const isSq = language === 'sq';
   if (!raw || typeof raw !== 'object') {
-    throw new Error('Invalid JSON backup structure');
+    throw new Error(
+      isSq
+        ? 'Struktura e skedarit JSON nuk është e vlefshme'
+        : 'Invalid JSON backup structure',
+    );
   }
   const obj = raw as Partial<GroceryBackupFile>;
   if (obj.app !== APP_ID || !obj.data || typeof obj.data !== 'object') {
-    throw new Error('File is not a valid Smart Grocery List backup');
+    throw new Error(
+      isSq
+        ? 'Skedari nuk është kopje rezervë e vlefshme e Smart Grocery List'
+        : 'File is not a valid Smart Grocery List backup',
+    );
   }
   return obj as GroceryBackupFile;
 }

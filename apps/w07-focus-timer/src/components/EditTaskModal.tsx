@@ -135,7 +135,7 @@ export function EditTaskModal({ task, onClose, onSave }: EditTaskModalProps) {
                 <button
                   type="button"
                   onClick={() => setEstimated((v) => Math.max(1, v - 1))}
-                  aria-label="Decrease estimated"
+                  aria-label={appT.decreaseEstimate}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
@@ -146,7 +146,7 @@ export function EditTaskModal({ task, onClose, onSave }: EditTaskModalProps) {
                 <button
                   type="button"
                   onClick={() => setEstimated((v) => Math.min(20, v + 1))}
-                  aria-label="Increase estimated"
+                  aria-label={appT.increaseEstimate}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -162,7 +162,7 @@ export function EditTaskModal({ task, onClose, onSave }: EditTaskModalProps) {
                 <button
                   type="button"
                   onClick={() => setCompleted((v) => Math.max(0, v - 1))}
-                  aria-label="Decrease completed"
+                  aria-label={appT.decreaseCompleted}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
@@ -173,7 +173,7 @@ export function EditTaskModal({ task, onClose, onSave }: EditTaskModalProps) {
                 <button
                   type="button"
                   onClick={() => setCompleted((v) => Math.min(99, v + 1))}
-                  aria-label="Increase completed"
+                  aria-label={appT.increaseCompleted}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />

@@ -114,7 +114,7 @@ export function DynamicBottomNav({
       ) : null}
 
       <nav
-        aria-label="Primary Navigation"
+        aria-label={isSq ? 'Navigimi kryesor' : 'Primary Navigation'}
         className="fixed right-0 bottom-0 left-0 z-40 border-t border-zinc-200 bg-white/95 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 sm:hidden"
       >
         <div className="mx-auto flex max-w-5xl items-center justify-around px-1 py-1.5">

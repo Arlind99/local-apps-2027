@@ -302,8 +302,8 @@ function GroceryListContent() {
     if (res.merged) {
       toast.success(
         isSq
-          ? `U bashkua sasia: ${res.item.name} (${res.item.quantity} ${res.item.unit})`
-          : `Merged quantity: ${res.item.name} (${res.item.quantity} ${res.item.unit})`,
+          ? `U bashkua sasia: ${res.item.name} (${res.item.quantity} ${getUnitLabel(res.item.unit)})`
+          : `Merged quantity: ${res.item.name} (${res.item.quantity} ${getUnitLabel(res.item.unit)})`,
       );
     }
   };
@@ -968,7 +968,15 @@ function GroceryListContent() {
             }
           >
             <ProToolsTab
-              listName={activeList?.name ?? 'Lista Kryesore'}
+              listName={
+                activeList?.name === 'Lista Kryesore' ||
+                activeList?.name === 'Main List' ||
+                !activeList?.name
+                  ? isSq
+                    ? 'Lista Kryesore'
+                    : 'Main List'
+                  : activeList.name
+              }
               items={listItems}
               carts={carts}
               currency={settings.currency}
@@ -1024,7 +1032,15 @@ function GroceryListContent() {
       <ShareListModal
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
-        listName={activeList?.name ?? 'Lista Kryesore'}
+        listName={
+          activeList?.name === 'Lista Kryesore' ||
+          activeList?.name === 'Main List' ||
+          !activeList?.name
+            ? isSq
+              ? 'Lista Kryesore'
+              : 'Main List'
+            : activeList.name
+        }
         items={listItems}
       />
 

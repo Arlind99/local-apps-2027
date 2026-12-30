@@ -58,6 +58,8 @@ const CATEGORY_EMOJI: Record<string, string> = {
 export function formatListAsWhatsAppText(
   listName: string,
   items: GroceryItem[],
+  getCategoryLabel?: (category: string) => string,
+  getUnitLabel?: (unit: string) => string,
 ): string {
   const grouped = new Map<string, GroceryItem[]>();
   for (const item of items) {
@@ -70,10 +72,12 @@ export function formatListAsWhatsAppText(
   const lines: string[] = [`🛒 *${listName}*`];
   for (const [cat, catItems] of grouped.entries()) {
     const emoji = CATEGORY_EMOJI[cat] ?? '•';
-    lines.push(`\n${emoji} *${cat.toUpperCase()}*`);
+    const catLabel = getCategoryLabel ? getCategoryLabel(cat) : cat;
+    lines.push(`\n${emoji} *${catLabel.toUpperCase()}*`);
     for (const item of catItems) {
       const notePart = item.notes ? ` (${item.notes})` : '';
-      lines.push(`- ${item.name} — ${item.quantity} ${item.unit}${notePart}`);
+      const unitLabel = getUnitLabel ? getUnitLabel(item.unit) : item.unit;
+      lines.push(`- ${item.name} — ${item.quantity} ${unitLabel}${notePart}`);
     }
   }
   return lines.join('\n');

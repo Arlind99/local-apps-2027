@@ -163,7 +163,7 @@ export function CatalogTabView({
                 <button
                   type="button"
                   onClick={() => onToggleFavorite(entry)}
-                  aria-label="Favorite"
+                  aria-label={isSq ? 'E preferuar' : 'Favorite'}
                   className="p-1"
                 >
                   <Star

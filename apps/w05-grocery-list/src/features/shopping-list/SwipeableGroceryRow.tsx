@@ -12,7 +12,12 @@ import { useRef, useState, type TouchEvent } from 'react';
 import type { Currency, GroceryItem } from '../../db';
 import { triggerHaptic } from '../../shared/hooks/useHaptics';
 import { getCategoryVisual } from '../../shared/utils/categoryVisuals';
-import { formatCurrency, formatQuantity, getLineTotal } from '../../utils/grocery';
+import {
+  formatCurrency,
+  formatQuantity,
+  getEffectiveUnitPrice,
+  getLineTotal,
+} from '../../utils/grocery';
 
 interface SwipeableGroceryRowProps {
   item: GroceryItem;
@@ -71,12 +76,12 @@ export function SwipeableGroceryRow({
   const visual = getCategoryVisual(item.category);
   const CategoryIcon = visual.icon;
 
+  const hasDiscountOrPromo =
+    item.promoPrice != null || (item.discountPercent ?? 0) > 0;
   const effectiveUnitPrice =
-    showDiscounts && item.promoPrice != null && item.promoPrice >= 0
-      ? item.promoPrice
-      : showDiscounts && item.discountPercent && item.discountPercent > 0
-        ? item.estimatedPrice * (1 - item.discountPercent / 100)
-        : item.estimatedPrice;
+    showDiscounts || hasDiscountOrPromo
+      ? getEffectiveUnitPrice(item)
+      : item.estimatedPrice;
 
   const lineTotal = getLineTotal({
     quantity: item.quantity,
@@ -161,7 +166,15 @@ export function SwipeableGroceryRow({
             triggerHaptic(10);
             onToggleChecked(item);
           }}
-          aria-label={item.checked ? 'Uncheck' : 'Check'}
+          aria-label={
+            item.checked
+              ? isSq
+                ? 'Çshenjo artikullin'
+                : 'Uncheck item'
+              : isSq
+                ? 'Shëno si të blerë'
+                : 'Check item'
+          }
           className={`flex shrink-0 items-center justify-center rounded-xl border-2 transition ${
             inStoreMode ? 'h-12 w-12' : 'h-7 w-7'
           } ${
@@ -220,8 +233,7 @@ export function SwipeableGroceryRow({
               </span>
             ) : null}
 
-            {showDiscounts &&
-            ((item.discountPercent ?? 0) > 0 || item.promoPrice != null) ? (
+            {hasDiscountOrPromo ? (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
                 <Percent className="h-2.5 w-2.5" />
                 {item.promoPrice != null
@@ -247,7 +259,7 @@ export function SwipeableGroceryRow({
                 <span>
                   {item.splitTag === 'personal'
                     ? isSq
-                      ? 'Personal'
+                      ? 'Personale'
                       : 'Personal'
                     : isSq
                       ? 'Përbashkët'

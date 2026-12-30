@@ -1,7 +1,8 @@
-import { useLanguage } from '@local-apps/ui';
+import { useAppTranslations, useLanguage } from '@local-apps/ui';
 import { Mic, MicOff, Plus, ScanBarcode } from 'lucide-react';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Currency } from '../../db';
+import { appTranslations } from '../../i18n';
 import { triggerHaptic } from '../../shared/hooks/useHaptics';
 import { parseSmartGroceryInput, type SmartParseResult } from '../../shared/utils/smartParser';
 import { formatCurrency } from '../../utils/grocery';
@@ -29,6 +30,7 @@ export function ThumbQuickAddBar({
 }: ThumbQuickAddBarProps) {
   const { language } = useLanguage();
   const isSq = language === 'sq';
+  const appT = useAppTranslations(appTranslations);
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
@@ -105,7 +107,8 @@ export function ThumbQuickAddBar({
         {text.trim().length > 0 ? (
           <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
             <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300 tabular-nums">
-              {parsed.quantity} {parsed.unit}
+              {parsed.quantity}{' '}
+              {(appT.units as Record<string, string>)[parsed.unit] ?? parsed.unit}
             </span>
             <span className="rounded-full bg-zinc-200 px-2.5 py-0.5 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
               {parsed.name}
@@ -116,7 +119,9 @@ export function ThumbQuickAddBar({
               </span>
             ) : null}
             <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-indigo-700 dark:text-indigo-300">
-              {parsed.suggestedCategory}
+              {(appT.categories as Record<string, string>)[
+                parsed.suggestedCategory
+              ] ?? parsed.suggestedCategory}
             </span>
           </div>
         ) : null}

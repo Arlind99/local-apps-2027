@@ -289,7 +289,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = validateBackupPayload(JSON.parse(text));
+      const parsed = validateBackupPayload(JSON.parse(text), language);
       const res = await restoreBackupJson(parsed, restoreMode);
       await refreshStorageStatus();
       toast.success(
@@ -395,8 +395,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { id: 'light', label: isSq ? 'Light' : 'Light', icon: Sun },
-                      { id: 'dark', label: isSq ? 'Dark' : 'Dark', icon: Moon },
+                      { id: 'light', label: isSq ? 'E çelët' : 'Light', icon: Sun },
+                      { id: 'dark', label: isSq ? 'E errët' : 'Dark', icon: Moon },
                       { id: 'system', label: isSq ? 'Sistemi' : 'System', icon: Laptop },
                     ] as { id: ThemeMode; label: string; icon: typeof Sun }[]
                   ).map((mode) => {

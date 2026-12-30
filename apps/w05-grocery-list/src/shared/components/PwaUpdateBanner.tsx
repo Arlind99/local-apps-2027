@@ -1,7 +1,10 @@
+import { useLanguage } from '@local-apps/ui';
 import { RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export function PwaUpdateBanner() {
+  const { language, t } = useLanguage();
+  const isSq = language === 'sq';
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(
     null,
   );
@@ -66,9 +69,13 @@ export function PwaUpdateBanner() {
       className="fixed bottom-20 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-zinc-900/95 px-4 py-3 text-sm text-zinc-100 shadow-2xl backdrop-blur"
     >
       <div className="min-w-0">
-        <p className="font-semibold">Version i ri i disponueshëm</p>
+        <p className="font-semibold">
+          {isSq ? 'Version i ri i disponueshëm' : 'New version available'}
+        </p>
         <p className="text-xs text-zinc-400">
-          Rifresko kur të jesh gati — lista jote mbetet e ruajtur.
+          {isSq
+            ? 'Rifresko kur të jesh gati — lista jote mbetet e ruajtur.'
+            : 'Refresh when you are ready — your list stays saved.'}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -78,12 +85,12 @@ export function PwaUpdateBanner() {
           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          <span>Rifresko</span>
+          <span>{isSq ? 'Rifresko' : 'Refresh'}</span>
         </button>
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          aria-label="Mbyll"
+          aria-label={t.close}
           className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
         >
           <X className="h-4 w-4" />

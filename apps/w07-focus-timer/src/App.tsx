@@ -753,7 +753,7 @@ function FocusTimerContent() {
                 <button
                   type="button"
                   onClick={() => setNewTaskEst((v) => Math.max(1, v - 1))}
-                  aria-label="Decrease estimate"
+                  aria-label={appT.decreaseEstimate}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Minus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -764,7 +764,7 @@ function FocusTimerContent() {
                 <button
                   type="button"
                   onClick={() => setNewTaskEst((v) => Math.min(20, v + 1))}
-                  aria-label="Increase estimate"
+                  aria-label={appT.increaseEstimate}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />

@@ -14,10 +14,20 @@ Guidelines for every agent working inside the `local-apps-2027` monorepo.
    - Do not add servers, user accounts, telemetry, or external tracking.
    - Always pass `db` and `appId` to `<AppLayout>` so users get atomic JSON Export/Import via `@local-apps/storage`.
 
-2. **Bilingual EN / SQ via `@local-apps/ui`**
-   - Every visible UI string, label, button, placeholder, toast, badge, empty state, and modal **must** be translated in both English (`en`) and Albanian (`sq`).
-   - Reuse shared strings from `useLanguage()` (`t`) and put app-specific strings in `src/i18n.ts` using `useAppTranslations(appTranslations)`.
+2. **Bilingual EN / SQ via `@local-apps/ui` (Mandatory for Every New Text)**
+   - **Never** hardcode visible text in a single language or mix languages in the same string (e.g., avoid `"Zbritje / Discount"` or `"Something went wrong / Diçka shkoi gabim"`).
+   - **Every** user-facing string **must** be translated in both English (`en`) and Albanian (`sq`) the moment it is added — including:
+     - Labels, headings, buttons, tabs, badges, empty states, and tooltips
+     - Form `placeholder`s, `title`s, `aria-label`s, and image `alt` texts
+     - Toast notifications, validation errors, confirmation dialogs, and install/update banners
+     - Exported/shared content (WhatsApp text, PDF print views, CSV headers — include a UTF-8 BOM `\uFEFF` in CSV files so Albanian diacritics `ë`/`ç` open cleanly in Excel/LibreOffice)
+     - Default/seeded names in IndexedDB (`db.ts`) — resolve from `local-apps-lang` (falling back to `navigator.language`) when seeding
+     - Error boundaries / components outside React hooks — read `local-apps-lang` from `localStorage` (falling back to `navigator.language`) so they render in the active language only
+   - **Never** display raw internal enum/key values (e.g., `pcs`, `pack`, `produce`, `PRODUCE`) in the UI or exported text — always map them through the translated `units` / `categories` dictionaries.
+   - Reuse shared strings from `useLanguage()` (`t`) and put app-specific strings in `src/i18n.ts` using `useAppTranslations(appTranslations)` with matching keys in both `en` and `sq`.
+   - Use `language === 'sq' ? 'sq-AL' : 'en-US'` for all `Intl.NumberFormat` / `Intl.DateTimeFormat` calls.
    - Language preference is persisted globally under `local-apps-lang`.
+   - **Checklist before finishing any task:** Verify there are no hardcoded single-language strings, mixed `"SQ / EN"` labels, untranslated `aria-label`/`placeholder`/`title`/`alt` attributes, raw key leaks, or missing `en`/`sq` dictionary entries in any touched file.
 
 3. **Shared Shell & Packages**
    - Always wrap each app in `<LanguageProvider>`, `<Toaster position="bottom-center" />`, and `<AppLayout appTitle={...} appId={APP_ID} db={db}>` from `@local-apps/ui`.

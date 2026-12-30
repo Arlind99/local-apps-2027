@@ -81,15 +81,25 @@ export default function ProToolsTab({
 
   // REQ-27: Export Carts History as CSV
   const handleExportCsv = () => {
-    const headers = [
-      'Date',
-      'Cart Name',
-      'Store',
-      'Currency',
-      'Item Count',
-      'Estimated Total',
-      'Actual Total',
-    ];
+    const headers = isSq
+      ? [
+          'Data',
+          'Emri i shportës',
+          'Marketi',
+          'Monedha',
+          'Numri i artikujve',
+          'Totali i vlerësuar',
+          'Totali real',
+        ]
+      : [
+          'Date',
+          'Cart Name',
+          'Store',
+          'Currency',
+          'Item Count',
+          'Estimated Total',
+          'Actual Total',
+        ];
     const rows = carts.map((c) => [
       c.completedAt.slice(0, 10),
       `"${(c.name || '').replace(/"/g, '""')}"`,
@@ -99,7 +109,8 @@ export default function ProToolsTab({
       String(c.estimatedTotal),
       String(c.actualTotal ?? c.estimatedTotal),
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    // Include UTF-8 BOM so Excel / LibreOffice open Albanian diacritics cleanly
+    const csv = `\uFEFF${[headers.join(','), ...rows.map((r) => r.join(','))].join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -253,7 +264,7 @@ export default function ProToolsTab({
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-              <p className="text-xs text-zinc-500">{isSq ? 'Personal' : 'Personal'}</p>
+              <p className="text-xs text-zinc-500">{isSq ? 'Personale' : 'Personal'}</p>
               <p className="mt-1 text-sm font-bold tabular-nums">
                 {formatCurrency(splitStats.personal, currency, language)}
               </p>

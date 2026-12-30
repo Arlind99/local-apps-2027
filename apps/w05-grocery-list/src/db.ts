@@ -16,6 +16,20 @@ export * from './db/defaults';
 
 export const APP_ID = 'w05-grocery-list';
 
+function getDefaultListName(): string {
+  if (typeof window === 'undefined') return 'Main List';
+  try {
+    const stored = window.localStorage.getItem('local-apps-lang');
+    if (stored === 'sq') return 'Lista Kryesore';
+    if (stored === 'en') return 'Main List';
+  } catch {
+    // ignore
+  }
+  return window.navigator.language?.toLowerCase().startsWith('sq')
+    ? 'Lista Kryesore'
+    : 'Main List';
+}
+
 export type Currency = 'EUR' | 'USD' | 'GBP';
 export type ItemUnit = 'pcs' | 'kg' | 'g' | 'L' | 'pack';
 export type GroceryCategory =
@@ -257,7 +271,7 @@ export class GroceryListDatabase extends Dexie {
         const existingLists = await listsTable.toArray();
         if (existingLists.length === 0) {
           defaultListId = (await listsTable.add({
-            name: 'Lista Kryesore',
+            name: getDefaultListName(),
             icon: 'ShoppingCart',
             budgetLimit: null,
             isTemplate: false,
@@ -332,7 +346,7 @@ export async function ensureDatabaseSeeded(): Promise<number> {
   let defaultListId: number;
   if (lists.length === 0) {
     defaultListId = await db.lists.add({
-      name: 'Lista Kryesore',
+      name: getDefaultListName(),
       icon: 'ShoppingCart',
       budgetLimit: null,
       isTemplate: false,

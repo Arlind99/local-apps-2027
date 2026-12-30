@@ -61,6 +61,7 @@ export function EditItemModal({
   onSave,
 }: EditItemModalProps) {
   const { language, t } = useLanguage();
+  const isSq = language === 'sq';
   const appT = useAppTranslations(appTranslations);
   const isEditing = item !== null;
 
@@ -251,7 +252,7 @@ export function EditItemModal({
                 <button
                   type="button"
                   onClick={() => stepQuantity(-1)}
-                  aria-label="Decrease quantity"
+                  aria-label={isSq ? 'Zbrit sasinë' : 'Decrease quantity'}
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
@@ -272,7 +273,7 @@ export function EditItemModal({
                 <button
                   type="button"
                   onClick={() => stepQuantity(1)}
-                  aria-label="Increase quantity"
+                  aria-label={isSq ? 'Rrit sasinë' : 'Increase quantity'}
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -397,7 +398,7 @@ export function EditItemModal({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Zbritje / Discount (%)
+                {isSq ? 'Zbritje (%)' : 'Discount (%)'}
               </label>
               <input
                 type="number"
@@ -411,7 +412,7 @@ export function EditItemModal({
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Çmim Aksioni / Promo
+                {isSq ? 'Çmim Aksioni' : 'Promo Price'}
               </label>
               <input
                 type="number"
@@ -427,7 +428,7 @@ export function EditItemModal({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-              Foto Lokale / Item Photo (WebP)
+              {isSq ? 'Foto Lokale (WebP)' : 'Local Photo (WebP)'}
             </label>
             <div className="flex items-center gap-3">
               <input
@@ -449,7 +450,7 @@ export function EditItemModal({
                 <div className="flex items-center gap-2">
                   <img
                     src={imageDataUrl}
-                    alt="Preview"
+                    alt={isSq ? 'Parapamje' : 'Preview'}
                     className="h-10 w-10 rounded-lg border object-cover"
                   />
                   <button

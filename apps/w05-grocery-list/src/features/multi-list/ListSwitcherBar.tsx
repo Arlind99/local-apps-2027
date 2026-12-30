@@ -58,9 +58,16 @@ export function ListSwitcherBar({
     setCreating(true);
   };
 
+  const displayListName = (list: ShoppingList) => {
+    if (!list.isTemplate && (list.name === 'Lista Kryesore' || list.name === 'Main List')) {
+      return isSq ? 'Lista Kryesore' : 'Main List';
+    }
+    return list.name;
+  };
+
   const openEdit = (list: ShoppingList) => {
     setEditingList(list);
-    setNameInput(list.name);
+    setNameInput(displayListName(list));
     setBudgetInput(list.budgetLimit != null ? String(list.budgetLimit) : '');
     setIsTemplateInput(Boolean(list.isTemplate));
     setCreating(true);
@@ -165,7 +172,7 @@ export function ListSwitcherBar({
                   className="inline-flex items-center gap-1.5"
                 >
                   <ListChecks className="h-3.5 w-3.5" />
-                  <span>{list.name}</span>
+                  <span>{displayListName(list)}</span>
                 </button>
                 {isActive ? (
                   <button

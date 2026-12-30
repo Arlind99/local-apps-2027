@@ -1,9 +1,10 @@
-import { useLanguage } from '@local-apps/ui';
+import { useAppTranslations, useLanguage } from '@local-apps/ui';
 import { Check, Copy, Link2, MessageSquare, QrCode, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import type { GroceryItem } from '../../db';
+import { appTranslations } from '../../i18n';
 import {
   encodeListToShareUrl,
   formatListAsWhatsAppText,
@@ -24,6 +25,7 @@ export function ShareListModal({
 }: ShareListModalProps) {
   const { language } = useLanguage();
   const isSq = language === 'sq';
+  const appT = useAppTranslations(appTranslations);
   const [copiedType, setCopiedType] = useState<'text' | 'link' | null>(null);
 
   const shareUrl = useMemo(
@@ -31,8 +33,16 @@ export function ShareListModal({
     [isOpen, listName, items],
   );
   const whatsappText = useMemo(
-    () => (isOpen ? formatListAsWhatsAppText(listName, items) : ''),
-    [isOpen, listName, items],
+    () =>
+      isOpen
+        ? formatListAsWhatsAppText(
+            listName,
+            items,
+            (cat) => (appT.categories as Record<string, string>)[cat] ?? cat,
+            (unit) => (appT.units as Record<string, string>)[unit] ?? unit,
+          )
+        : '',
+    [isOpen, listName, items, appT.categories, appT.units],
   );
 
   if (!isOpen) return null;

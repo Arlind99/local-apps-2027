@@ -37,7 +37,7 @@ export default function RecipesAndMealPlannerTab({
   const mealPlans = useLiveQuery(() => db.mealPlans.toArray(), []) ?? [];
 
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Dreka');
+  const [category, setCategory] = useState('');
   const [ingredientsText, setIngredientsText] = useState('');
 
   const handleAddRecipe = async () => {
@@ -61,7 +61,7 @@ export default function RecipesAndMealPlannerTab({
 
     await db.recipes.add({
       name: trimmed,
-      category: category.trim() || 'General',
+      category: category.trim() || (isSq ? 'Të përgjithshme' : 'General'),
       ingredients,
       createdAt: new Date().toISOString(),
     });
@@ -136,7 +136,7 @@ export default function RecipesAndMealPlannerTab({
       <section className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
         <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
           <ChefHat className="h-5 w-5 text-emerald-500" />
-          {isSq ? 'Mini Recipe Keeper' : 'Mini Recipe Keeper'}
+          {isSq ? 'Ruajtës Recetash' : 'Mini Recipe Keeper'}
         </h2>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -151,7 +151,7 @@ export default function RecipesAndMealPlannerTab({
             type="text"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            placeholder={isSq ? 'Kategoria (Dreka)' : 'Category'}
+            placeholder={isSq ? 'Kategoria (p.sh. Dreka)' : 'Category (e.g. Lunch)'}
             className="rounded-xl border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
           />
         </div>
@@ -161,7 +161,7 @@ export default function RecipesAndMealPlannerTab({
           onChange={(e) => setIngredientsText(e.target.value)}
           placeholder={
             isSq
-              ? 'Përbërësit (nga 1 në rresht, p.sh.):\n500g makarona\n200g djathë\n1 pack pesto'
+              ? 'Përbërësit (nga 1 në rresht, p.sh.):\n500g makarona\n200g djathë\n1 pako pesto'
               : 'Ingredients (1 per line, e.g.):\n500g pasta\n200g cheese\n1 pack pesto'
           }
           className="mt-2 w-full rounded-xl border border-zinc-200 bg-transparent p-3 text-sm dark:border-zinc-700"

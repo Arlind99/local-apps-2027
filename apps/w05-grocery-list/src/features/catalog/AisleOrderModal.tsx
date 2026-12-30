@@ -56,7 +56,7 @@ function SortableCategoryRow({
           type="button"
           {...attributes}
           {...listeners}
-          aria-label="Drag handle"
+          aria-label={isSq ? 'Tërhiq për renditje' : 'Drag handle'}
           className="cursor-grab touch-none rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 active:cursor-grabbing dark:hover:bg-zinc-800"
         >
           <GripVertical className="h-4 w-4" />
@@ -168,7 +168,7 @@ export function AisleOrderModal({
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold">
-              {isSq ? 'Radhitja e Rafteve (Aisle Order)' : 'Aisle Order & Categories'}
+              {isSq ? 'Radhitja e Rafteve' : 'Aisle Order & Categories'}
             </h2>
             <p className="text-xs text-zinc-500">
               {isSq
